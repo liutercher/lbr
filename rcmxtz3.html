@@ -1,0 +1,1792 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>摆球与小车 · 人船模型拓展动画</title>
+<style>
+
+/* ============================================================
+   配色：暖白纸面、深蓝小车、橙红小球、绿色位移、红色质心线
+   ============================================================ */
+:root{
+  --ink:#17243a;
+  --ink-2:#2b3d55;
+  --muted:#66748a;
+  --muted-2:#8b96a8;
+  --line:#dfe5ed;
+  --paper:#fbfaf6;
+  --blue:#275b8a;
+  --blue-2:#3f739f;
+  --accent:#e8552d;
+  --accent-2:#c9401f;
+  --accent-soft:#fff2ec;
+  --green:#137a5d;
+  --green-soft:#ecf8f2;
+  --cm:#c33f49;
+  --teal:#1b7a72;
+  --shadow:0 16px 40px rgba(25,40,66,.08);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  min-height:100vh;
+  color:var(--ink);
+  font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB","Noto Sans SC",system-ui,-apple-system,sans-serif;
+  line-height:1.65;
+  -webkit-font-smoothing:antialiased;
+  background:
+    radial-gradient(1200px 620px at 5% -12%,rgba(54,96,142,.12),transparent 62%),
+    radial-gradient(900px 520px at 103% 1%,rgba(232,85,45,.06),transparent 58%),
+    #f0f3f6;
+}
+body::before{
+  content:"";
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  opacity:.22;
+  background-image:
+    linear-gradient(rgba(40,64,96,.05) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(40,64,96,.05) 1px,transparent 1px);
+  background-size:42px 42px;
+  mask-image:linear-gradient(to bottom,black,transparent 68%);
+}
+.page{max-width:1340px;margin:0 auto;padding:26px 28px 42px;position:relative}
+
+/* ================= 页头 ================= */
+.hero{
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  gap:28px;
+  flex-wrap:wrap;
+  margin:4px 0 20px;
+}
+.hero-main{max-width:860px}
+.kicker{
+  font-size:11.5px;
+  letter-spacing:.18em;
+  color:#71829a;
+  font-weight:800;
+}
+h1{
+  font-family:"Songti SC","Noto Serif SC","Source Han Serif SC",serif;
+  font-size:clamp(27px,3.35vw,40px);
+  line-height:1.25;
+  letter-spacing:.015em;
+  margin:8px 0 9px;
+  font-weight:800;
+}
+h1 em{font-style:normal;color:var(--accent)}
+.sub{
+  margin:0;
+  max-width:835px;
+  color:#59677d;
+  font-size:14.5px;
+  line-height:1.82;
+}
+.sub strong{color:var(--ink);font-weight:700}
+.hero-plaque{
+  flex:none;
+  min-width:230px;
+  padding:14px 18px 13px;
+  border:1px solid #e5e0d4;
+  border-left:3px solid var(--accent);
+  border-radius:14px;
+  background:rgba(255,253,247,.75);
+  box-shadow:0 8px 24px rgba(25,40,66,.045);
+}
+.plaque-kicker{
+  display:block;
+  font-size:10.5px;
+  letter-spacing:.14em;
+  color:#8b796a;
+  font-weight:700;
+  margin-bottom:3px;
+}
+.plaque-value{
+  font-family:"Cambria Math","Times New Roman",serif;
+  font-size:26px;
+  font-weight:700;
+  color:var(--ink);
+  line-height:1.25;
+}
+.plaque-sub{font-size:11.8px;color:var(--muted);margin-top:3px;display:block}
+.plaque-sub b{color:var(--accent);font-weight:800;font-variant-numeric:tabular-nums}
+
+/* ================= 主布局 ================= */
+.shell{
+  display:grid;
+  grid-template-columns:minmax(0,1.62fr) minmax(340px,.82fr);
+  grid-template-areas:
+    "stage side"
+    "result result";
+  gap:18px;
+  align-items:start;
+}
+.stage-card{grid-area:stage}
+.side{grid-area:side}
+.result-wide{grid-area:result}
+
+/* ================= 舞台卡片 ================= */
+.stage-card{
+  background:rgba(255,255,255,.9);
+  border:1px solid rgba(217,224,233,.92);
+  border-radius:22px;
+  box-shadow:var(--shadow);
+  padding:14px 14px 12px;
+  overflow:hidden;
+}
+.stage-head{
+  display:flex;
+  align-items:center;
+  gap:14px;
+  flex-wrap:wrap;
+  padding:3px 4px 11px;
+}
+.stage-title{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  font-size:13px;
+  font-weight:800;
+  color:#2c3d55;
+  letter-spacing:.02em;
+}
+.live-dot{
+  width:7px;height:7px;border-radius:50%;
+  background:var(--accent);
+  box-shadow:0 0 0 4px rgba(232,85,45,.10);
+  flex:none;
+}
+.stage-sub{
+  font-size:11.5px;
+  font-weight:600;
+  color:var(--muted-2);
+  letter-spacing:.03em;
+}
+.legend{
+  margin-left:auto;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  flex-wrap:wrap;
+  font-size:11.5px;
+  color:#68758a;
+}
+.legend .item{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.dot.ball{background:var(--accent)}
+.dot.cart{background:var(--blue)}
+.legend-green{width:16px;height:0;border-top:2px solid var(--green);display:inline-block}
+.legend-cm{width:16px;height:0;border-top:1.5px dashed var(--cm);display:inline-block}
+
+/* ================= SVG 画布 ================= */
+.scene-wrap{
+  position:relative;
+  border-radius:16px;
+  overflow:hidden;
+  border:1px solid #e9e4d9;
+  background:var(--paper);
+}
+#scene{
+  display:block;
+  width:100%;
+  height:auto;
+  background:var(--paper);
+}
+.scene-caption{
+  display:flex;
+  align-items:center;
+  gap:13px;
+  flex-wrap:wrap;
+  min-height:25px;
+  padding:7px 6px 0;
+  font-size:11px;
+  color:#8a95a6;
+}
+.scene-caption span{display:inline-flex;align-items:center;gap:5px}
+.scene-caption b{color:#69788d;font-weight:700}
+.scene-caption .sep{
+  width:1px;height:12px;background:#dfe5ed;padding:0;display:inline-block
+}
+.scene-caption .swipe-hint{display:none;color:var(--accent);font-weight:600}
+
+/* ================= 播放控制 ================= */
+.transport{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  flex-wrap:wrap;
+  margin-top:11px;
+  padding:9px 3px 1px;
+  border-top:1px solid #eef1f5;
+}
+.btn{
+  appearance:none;
+  border:1px solid #d7dfe9;
+  background:#f7f9fc;
+  color:var(--ink-2);
+  min-height:40px;
+  padding:0 16px;
+  border-radius:11px;
+  font-family:inherit;
+  font-size:13.5px;
+  font-weight:700;
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  transition:transform .16s ease,background .16s ease,box-shadow .16s ease,border-color .16s ease;
+}
+.btn:hover{transform:translateY(-1px);background:#fff;border-color:#cbd6e3}
+.btn:active{transform:translateY(0)}
+.btn:focus-visible{outline:2px solid rgba(232,85,45,.35);outline-offset:2px}
+.btn-play{
+  min-width:106px;
+  border-color:var(--accent);
+  background:var(--accent);
+  color:#fff;
+  box-shadow:0 8px 18px rgba(232,85,45,.23);
+}
+.btn-play:hover{background:#f06843;border-color:#f06843}
+.btn-play.is-playing{
+  background:#243c5b;
+  border-color:#243c5b;
+  box-shadow:0 8px 18px rgba(28,48,76,.20);
+}
+.btn-icon{
+  font-size:12px;
+  line-height:1;
+  width:14px;
+  text-align:center;
+}
+.btn-ghost{font-weight:600;min-width:82px;color:#57657b}
+.progress-chip{
+  display:inline-flex;
+  align-items:baseline;
+  gap:5px;
+  min-height:34px;
+  padding:0 12px;
+  border-radius:10px;
+  background:#f2f5f9;
+  border:1px solid #e3e9f1;
+  font-size:11.5px;
+  color:#7b8799;
+}
+.progress-chip b{
+  font-variant-numeric:tabular-nums;
+  color:#2b3d55;
+  font-size:13px;
+}
+.mass-box{
+  margin-left:auto;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  min-height:38px;
+  padding:0 3px;
+}
+.mass-box label{
+  font-size:11.5px;
+  color:#68758a;
+  font-weight:600;
+  white-space:nowrap;
+}
+.mass-box output{
+  min-width:52px;
+  text-align:right;
+  font-size:12.5px;
+  font-weight:800;
+  font-variant-numeric:tabular-nums;
+  color:var(--accent);
+  white-space:nowrap;
+}
+.mass-box input[type=range]{
+  --fill:33%;
+  width:118px;
+  height:22px;
+  margin:0;
+  appearance:none;
+  -webkit-appearance:none;
+  background:transparent;
+  cursor:pointer;
+}
+.mass-box input[type=range]::-webkit-slider-runnable-track{
+  height:5px;
+  border-radius:99px;
+  background:linear-gradient(90deg,var(--accent) 0 var(--fill),#dce3ec var(--fill) 100%);
+}
+.mass-box input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;
+  width:15px;height:15px;
+  border-radius:50%;
+  background:var(--accent);
+  border:2px solid #fff;
+  box-shadow:0 2px 6px rgba(232,85,45,.32);
+  margin-top:-5px;
+}
+.mass-box input[type=range]::-moz-range-track{
+  height:5px;border-radius:99px;background:#dce3ec;
+}
+.mass-box input[type=range]::-moz-range-progress{
+  height:5px;border-radius:99px;background:var(--accent);
+}
+.mass-box input[type=range]::-moz-range-thumb{
+  width:13px;height:13px;border-radius:50%;
+  background:var(--accent);border:2px solid #fff;
+}
+.mass-box input[type=range]:focus-visible{outline:2px solid rgba(232,85,45,.28);outline-offset:3px;border-radius:8px}
+
+/* ================= 右侧信息栏 ================= */
+.side{display:flex;flex-direction:column;gap:14px}
+.card{
+  background:rgba(255,255,255,.92);
+  border:1px solid rgba(218,225,235,.95);
+  border-radius:18px;
+  box-shadow:0 12px 30px rgba(25,40,66,.055);
+  padding:17px 18px 16px;
+}
+.card-eyebrow{
+  font-size:10.5px;
+  letter-spacing:.14em;
+  color:#8190a5;
+  font-weight:800;
+  margin-bottom:6px;
+}
+.card-title{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  font-size:14px;
+  font-weight:800;
+  color:#2b3d55;
+  margin-bottom:12px;
+}
+.eq-main{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  padding:8px 2px 7px;
+  color:var(--ink);
+  font-family:"Cambria Math","Times New Roman",serif;
+  font-size:clamp(23px,2.4vw,29px);
+  font-weight:700;
+  letter-spacing:.01em;
+  white-space:nowrap;
+}
+.eq-main .eq-sign{color:var(--muted-2);font-weight:400;font-size:.86em}
+.eq-main sub{font-size:.6em;vertical-align:-.2em;font-weight:700}
+.eq-directions{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  flex-wrap:wrap;
+  font-size:11px;
+  color:var(--muted);
+  margin:0 0 8px;
+}
+.dir-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  padding:3px 8px;
+  border-radius:99px;
+  font-weight:700;
+  font-size:10.8px;
+}
+.dir-pill.ball{color:var(--accent);background:var(--accent-soft)}
+.dir-pill.cart{color:var(--blue);background:#edf4fa}
+.velocity-pill{
+  color:#45645a;background:#edf6f1;border:1px solid #d9ebe3;
+  padding:3px 8px;border-radius:99px;font-weight:700;font-size:10.8px;
+}
+.velocity-pill b{color:var(--green);font-variant-numeric:tabular-nums}
+.eq-note{text-align:center;color:#7c8799;font-size:11.3px;line-height:1.6}
+
+.law-divider{
+  height:1px;
+  background:#e9edf2;
+  margin:12px 0 10px;
+}
+.rule-label{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  font-size:10.5px;color:#8a96a7;font-weight:700;letter-spacing:.04em;margin-bottom:4px;
+}
+.rule-label span:last-child{font-weight:500;letter-spacing:0;color:#a0aab8}
+.formula-line{
+  display:flex;align-items:center;justify-content:center;
+  gap:4px;min-height:29px;
+  font-family:"Cambria Math","Times New Roman",serif;
+  font-size:15.6px;color:#334861;
+  white-space:nowrap;
+}
+.formula-line + .formula-line{margin-top:1px}
+.formula-line sub{font-size:.65em;vertical-align:-.2em}
+.formula-line sup{font-size:.6em}
+.frac{
+  display:inline-flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  vertical-align:middle;
+  line-height:1.02;
+  margin:0 .19em;
+  font-size:.83em;
+}
+.frac > span:first-child{
+  border-bottom:1px solid currentColor;
+  padding:0 .18em .08em;
+}
+.frac > span:last-child{padding:.08em .18em 0}
+.params{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:7px;
+  border-top:1px dashed #e5e9ef;
+  margin-top:11px;
+  padding-top:10px;
+}
+.param{
+  min-width:0;
+  padding:7px 9px;
+  border-radius:10px;
+  background:#f7f9fc;
+  border:1px solid #edf1f6;
+}
+.param span{
+  display:block;
+  font-size:10.3px;
+  color:#8490a2;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.param b{
+  display:block;
+  margin-top:1px;
+  font-size:12.2px;
+  color:#273950;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.energy-note{
+  display:block;
+  margin-top:10px;
+  padding:7px 9px;
+  border-radius:9px;
+  background:#f8fafc;
+  border:1px solid #ebeff4;
+  font-size:10.7px;
+  color:#738094;
+  text-align:center;
+}
+.energy-note b{color:#53677c;font-weight:700}
+.energy-note .e-form{
+  font-family:"Cambria Math","Times New Roman",serif;
+  color:#3e5369;
+  white-space:nowrap;
+}
+
+/* ---- 实时面板 ---- */
+.live-card{transition:box-shadow .3s ease,border-color .3s ease}
+.live-card.is-done{
+  border-color:#efc1b1;
+  box-shadow:0 14px 34px rgba(232,85,45,.11);
+}
+.status-pill{
+  flex:none;
+  font-size:10.8px;
+  font-weight:700;
+  letter-spacing:.02em;
+  padding:4px 9px;
+  border-radius:99px;
+  color:#738195;
+  background:#f0f3f7;
+  border:1px solid #e4e9f0;
+  transition:.2s ease;
+  white-space:nowrap;
+}
+.status-pill.active{color:var(--accent);background:var(--accent-soft);border-color:#f6d1c4}
+.status-pill.flash{color:#fff;background:var(--accent);border-color:var(--accent);box-shadow:0 4px 10px rgba(232,85,45,.2)}
+.status-pill.done{color:var(--green);background:var(--green-soft);border-color:#cceade}
+
+.metric-pair{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+}
+.metric{
+  min-width:0;
+  padding:9px 10px 8px;
+  border-radius:11px;
+  background:#f8fafc;
+  border:1px solid #e9edf3;
+}
+.metric-name{
+  display:flex;
+  align-items:center;
+  gap:5px;
+  font-size:11.2px;
+  font-weight:700;
+  color:#405068;
+}
+.metric-name small{font-size:10px;color:#95a0b0;font-weight:500}
+.metric-value{
+  margin-top:2px;
+  font-size:22px;
+  line-height:1.15;
+  font-weight:800;
+  font-variant-numeric:tabular-nums;
+  letter-spacing:-.02em;
+  color:var(--ink);
+}
+.metric-value small{font-size:11px;font-weight:600;color:#8b98a9;letter-spacing:0}
+.metric-value.ball{color:var(--accent)}
+.metric-value.cart{color:var(--blue)}
+
+.alloc-block{
+  margin-top:14px;
+  padding-top:12px;
+  border-top:1px dashed #e4e9ef;
+}
+.alloc-top{
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:8px;
+  font-size:11.2px;
+  color:#758196;
+}
+.alloc-top b{
+  color:#273950;
+  font-size:13px;
+  font-variant-numeric:tabular-nums;
+  font-weight:800;
+}
+.alloc-inline{font-size:9.6px;color:#9aa5b4;margin-left:3px}
+.alloc-track{
+  display:flex;
+  height:13px;
+  margin-top:7px;
+  border-radius:99px;
+  overflow:hidden;
+  background:#eef1f5;
+  position:relative;
+}
+.alloc-ball,.alloc-cart{
+  height:100%;
+  width:0%;
+  transition:width .08s linear;
+}
+.alloc-ball{background:linear-gradient(90deg,#f5a083,var(--accent))}
+.alloc-cart{background:linear-gradient(90deg,#82a7c8,var(--blue))}
+.alloc-track::after{
+  content:"";
+  position:absolute;
+  top:0;bottom:0;right:0;
+  width:1px;
+  background:rgba(255,255,255,.7);
+}
+.alloc-caption{
+  display:flex;
+  justify-content:space-between;
+  gap:8px;
+  margin-top:4px;
+  font-size:10px;
+  color:#98a3b3;
+}
+.alloc-caption .share{
+  color:#7e8b9d;
+  font-variant-numeric:tabular-nums;
+}
+.verify{
+  display:flex;
+  align-items:flex-start;
+  gap:8px;
+  margin-top:11px;
+  padding:8px 10px;
+  border-radius:9px;
+  background:#f4f7fa;
+  border:1px solid #e8edf3;
+  font-size:11px;
+  color:#68758a;
+  transition:.25s ease;
+}
+.verify .verify-mark{
+  width:18px;height:18px;
+  border-radius:50%;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  font-size:11px;
+  font-weight:800;
+  flex:none;
+  background:#e3e9f1;
+  color:#7b8799;
+  transition:.25s ease;
+  margin-top:1px;
+}
+.verify b{display:block;color:#3d5067;font-size:11.5px;font-weight:700}
+.verify span.nums{display:block;margin-top:1px;font-variant-numeric:tabular-nums;color:#768396}
+.verify.is-done{
+  background:#edf8f3;
+  border-color:#cceade;
+  color:#286a55;
+}
+.verify.is-done .verify-mark{background:var(--green);color:#fff}
+.verify.is-done b,.verify.is-done span.nums{color:#286a55}
+.vel-line{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  margin-top:9px;
+  padding-top:9px;
+  border-top:1px dashed #e5e9ef;
+  font-size:10.8px;
+  color:#7a8799;
+}
+.vel-line b{
+  color:var(--green);
+  font-variant-numeric:tabular-nums;
+  font-size:11.5px;
+  font-weight:800;
+}
+
+/* ---- 位移分配结果 ---- */
+.result-card{transition:border-color .3s ease}
+.result-card.is-done{border-color:#efc1b1}
+.result-wide{
+  display:grid;
+  grid-template-columns:minmax(230px,.7fr) minmax(0,2fr);
+  gap:24px;
+  align-items:center;
+  padding:20px 22px 18px;
+}
+.result-intro .card-eyebrow{margin-bottom:4px}
+.result-title{
+  font-family:"Songti SC","Noto Serif SC","Source Han Serif SC",serif;
+  font-size:clamp(20px,2vw,26px);
+  line-height:1.3;
+  letter-spacing:.015em;
+  color:#24364e;
+  margin:0 0 7px;
+}
+.result-intro .result-lead{
+  margin:0;
+  max-width:315px;
+  font-size:11.8px;
+  line-height:1.72;
+  color:#6e7b8e;
+}
+.result-intro .result-lead + .result-lead{margin-top:5px;color:#8b96a6;font-size:10.7px}
+.result-body{
+  display:grid;
+  grid-template-columns:minmax(0,1.55fr) minmax(235px,.85fr);
+  gap:18px;
+  align-items:stretch;
+  min-width:0;
+}
+.result-wide .result-grid{gap:12px}
+.result-wide .result-item{padding:12px 14px 11px}
+.result-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:9px;
+}
+.result-item{
+  min-width:0;
+  padding:11px 10px 10px;
+  border-radius:12px;
+  background:#f8fafc;
+  border:1px solid #e9edf3;
+  transition:border-color .25s ease,background .25s ease,box-shadow .25s ease;
+}
+.result-label{
+  display:flex;
+  align-items:center;
+  gap:5px;
+  font-size:10.5px;
+  color:#798699;
+  font-weight:600;
+}
+.result-label i{width:6px;height:6px;border-radius:50%;display:inline-block}
+.result-label i.ball{background:var(--accent)}
+.result-label i.cart{background:var(--blue)}
+.result-math{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:40px;
+  margin:6px 0 3px;
+  font-family:"Cambria Math","Times New Roman",serif;
+  font-size:15.5px;
+  color:#34465e;
+  flex-wrap:wrap;
+}
+.result-calc{
+  text-align:center;
+  font-size:10.5px;
+  color:#8d98a8;
+  font-variant-numeric:tabular-nums;
+}
+.result-value{
+  margin-top:5px;
+  text-align:center;
+  font-size:clamp(20px,2.15vw,27px);
+  font-weight:800;
+  line-height:1.2;
+  letter-spacing:-.02em;
+  font-variant-numeric:tabular-nums;
+  color:#2e425b;
+}
+.result-item.ball .result-value{color:var(--accent)}
+.result-item.cart .result-value{color:var(--blue)}
+.result-card.is-done .result-item{
+  background:#fff9f5;
+  border-color:#f2c7b8;
+  box-shadow:0 6px 16px rgba(232,85,45,.07);
+}
+.result-card.is-done .result-value{animation:valuePop .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes valuePop{
+  0%{transform:scale(.93);opacity:.72}
+  60%{transform:scale(1.06)}
+  100%{transform:scale(1);opacity:1}
+}
+.verdict{
+  display:flex;
+  gap:8px;
+  align-items:center;
+  margin-top:12px;
+  padding:10px 11px;
+  border-left:3px solid #cfd8e3;
+  border-radius:0 9px 9px 0;
+  background:#f7f9fc;
+  color:#657185;
+  font-size:11.5px;
+  line-height:1.65;
+  transition:.25s ease;
+  height:100%;
+}
+.result-wide .verdict{margin-top:0;font-size:12px}
+.verdict .v-icon{font-weight:800;color:#93a0b2;flex:none}
+.verdict b{display:block;color:#3d5067;font-size:11.5px}
+.verdict span{display:block;margin-top:1px}
+.result-card.is-done .verdict{
+  border-left-color:var(--accent);
+  background:#fff6f1;
+  color:#735143;
+}
+.result-card.is-done .verdict .v-icon{color:var(--accent)}
+.result-card.is-done .verdict b{color:#8b432c}
+
+/* ================= 页脚 ================= */
+.foot{
+  margin-top:20px;
+  padding-top:13px;
+  border-top:1px solid rgba(207,216,228,.7);
+  display:flex;
+  justify-content:space-between;
+  gap:16px;
+  flex-wrap:wrap;
+  font-size:11px;
+  color:#97a2b2;
+}
+.foot b{color:#788598;font-weight:600}
+
+/* ================= SVG 内部样式 ================= */
+#scene text{
+  font-family:"Microsoft YaHei","PingFang SC","Noto Sans SC",sans-serif;
+}
+.halo{
+  paint-order:stroke;
+  stroke:var(--paper);
+  stroke-width:3px;
+  stroke-linejoin:round;
+}
+.scene-label{
+  font-size:10.8px;
+  font-weight:700;
+  letter-spacing:.02em;
+}
+.ref-guide{
+  stroke:#9eabbc;
+  stroke-width:1;
+  stroke-dasharray:4 8;
+  opacity:.44;
+}
+.cm-guide{
+  stroke:var(--cm);
+  stroke-width:1.5;
+  stroke-dasharray:7 7;
+  opacity:.66;
+}
+.cm-label{fill:var(--cm)}
+.final-guide{
+  stroke:var(--accent);
+  stroke-width:1.3;
+  stroke-dasharray:5 7;
+  opacity:0;
+  transition:opacity .3s ease;
+}
+.final-label{opacity:0;transition:opacity .3s ease;fill:var(--accent)}
+.relative-line{stroke:var(--teal);stroke-width:2.1}
+.relative-head{fill:var(--teal)}
+.relative-label{fill:var(--teal)}
+.relative-tick{stroke:var(--teal);stroke-width:1.3}
+.cart-body{
+  fill:url(#cartFill);
+  stroke:var(--blue);
+  stroke-width:2.5;
+  fill-rule:evenodd;
+  filter:url(#cartShadow);
+}
+.cart-base-shine{stroke:#ffffff;stroke-width:2.2;opacity:.5}
+.ground-line{stroke:#4f6278;stroke-width:1.7}
+.cart-mass{
+  fill:#315577;
+  font-family:"Cambria Math","Times New Roman",serif;
+  font-size:20px;
+  font-weight:800;
+  font-style:italic;
+  letter-spacing:.02em;
+}
+.point-label{
+  fill:#274b70;
+  font-size:16px;
+  font-weight:800;
+  font-style:italic;
+}
+.point-small{
+  fill:#5e7288;
+  font-size:10.5px;
+  font-weight:700;
+  font-style:normal;
+}
+.radius-line{
+  stroke:#617a94;
+  stroke-width:1.1;
+  stroke-dasharray:5 5;
+  opacity:.7;
+}
+.radius-label{
+  fill:#4e6883;
+  font-size:12.5px;
+  font-weight:700;
+}
+.o-label{
+  fill:#4e6883;
+  font-size:15px;
+  font-weight:800;
+  font-style:italic;
+}
+.ball{
+  fill:url(#ballFill);
+  stroke:var(--accent-2);
+  stroke-width:2.2;
+  filter:url(#ballShadow);
+}
+.ball-label{
+  fill:#fffaf7;
+  font-size:12px;
+  font-weight:800;
+  pointer-events:none;
+}
+.bottom-pulse{
+  fill:none;
+  stroke:var(--accent);
+  stroke-width:2;
+  opacity:0;
+  transform-box:fill-box;
+  transform-origin:center;
+}
+.bottom-pulse.is-active{animation:bottomPulse .95s ease-out}
+@keyframes bottomPulse{
+  0%{transform:scale(.62);opacity:.95}
+  65%{transform:scale(1.75);opacity:.32}
+  100%{transform:scale(2.5);opacity:0}
+}
+.dim-line{stroke-width:2.1}
+.dim-head{fill:var(--green)}
+.dim-text{
+  fill:var(--green);
+  font-size:12.8px;
+  font-weight:800;
+  font-variant-numeric:tabular-nums;
+}
+.dim-tick{stroke:var(--green);stroke-width:1.4;opacity:.7}
+.dim-dot{fill:var(--paper);stroke:var(--green);stroke-width:1.6}
+.dim-arrow-part{transition:opacity .12s linear}
+#scene.is-done .disp-dim .dim-line,
+#scene.is-done .disp-dim .dim-tick{stroke:var(--accent)}
+#scene.is-done .disp-dim .dim-head{fill:var(--accent)}
+#scene.is-done .disp-dim .dim-text{fill:var(--accent)}
+#scene.is-done .disp-dim .dim-dot{stroke:var(--accent)}
+#scene.is-done .final-guide{opacity:.9}
+#scene.is-done .final-label{opacity:1}
+#scene.is-done .ball{filter:url(#ballShadowDone)}
+#scene.is-done .cart-body{stroke:var(--blue)}
+.complete-note{opacity:0;transition:opacity .3s ease}
+#scene.is-done .complete-note{opacity:1}
+
+/* ================= 小屏适配 ================= */
+@media(max-width:1050px){
+  .page{padding:22px 18px 34px}
+  .hero{gap:16px}
+  .hero-plaque{min-width:0;width:100%;max-width:380px}
+  .shell{
+    grid-template-columns:1fr;
+    grid-template-areas:
+      "stage"
+      "side"
+      "result";
+  }
+  .stage-card{padding:11px 10px 10px}
+  .result-wide{grid-template-columns:1fr;gap:14px}
+  .result-body{grid-template-columns:1fr;gap:12px}
+  .result-intro .result-lead{max-width:none}
+  .result-wide .verdict{margin-top:0}
+}
+@media(max-width:720px){
+  .page{padding:18px 12px 30px}
+  h1{font-size:clamp(25px,7vw,32px)}
+  .sub{font-size:13px}
+  .legend{width:100%;margin-left:0;gap:10px}
+  .scene-wrap{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
+  #scene{min-width:760px}
+  .scene-caption .swipe-hint{display:inline-flex}
+  .transport{gap:8px}
+  .btn-play{flex:1;min-width:94px}
+  .btn-ghost{min-width:76px}
+  .progress-chip{order:2}
+  .mass-box{
+    order:3;width:100%;margin-left:0;
+    justify-content:flex-end;
+    border-top:1px dashed #e7ecf2;
+    padding-top:9px;
+  }
+  .mass-box input[type=range]{flex:1;width:auto;max-width:180px}
+  .result-grid{grid-template-columns:1fr}
+  .result-wide{padding:16px}
+  .result-intro .result-lead{max-width:none}
+  .params{grid-template-columns:1fr 1fr}
+  .metric-pair{grid-template-columns:1fr 1fr}
+  .foot{flex-direction:column;gap:6px}
+}
+@media(max-width:440px){
+  .metric-pair{grid-template-columns:1fr}
+  .params{grid-template-columns:1fr}
+  .result-wide{padding:14px}
+}
+
+/* ===== 完成态：初始位置虚线残影 ===== */
+.initial-ghost{
+  opacity:0;
+  transition:opacity .45s ease .08s;
+  pointer-events:none;
+}
+#scene.is-done .initial-ghost{opacity:.62}
+.ghost-state-line{
+  fill:none;
+  stroke:#6f879d;
+  stroke-width:1.55;
+  stroke-dasharray:7 5;
+  stroke-linejoin:round;
+}
+.ghost-state-soft{
+  fill:none;
+  stroke:#8da1b5;
+  stroke-width:1.15;
+  stroke-dasharray:4 5;
+  opacity:.82;
+}
+.ghost-state-accent{
+  fill:none;
+  stroke:var(--accent);
+  stroke-width:1.8;
+  stroke-dasharray:5 4;
+  stroke-linejoin:round;
+  opacity:.9;
+}
+.legend-ghost{
+  width:16px;
+  height:0;
+  border-top:1.5px dashed #6f879d;
+  display:inline-block;
+}
+
+@media(prefers-reduced-motion:reduce){
+  *{scroll-behavior:auto!important}
+  .alloc-ball,.alloc-cart{transition:none}
+  .result-card.is-done .result-value{animation:none}
+  .bottom-pulse.is-active{animation:none}
+}
+
+
+/* ===== 单摆双模型专用图形 ===== */
+.board-body{
+  fill:url(#boardFill);
+  stroke:var(--blue);
+  stroke-width:2.5;
+  filter:url(#cartShadow);
+}
+.board-shine{stroke:#ffffff;stroke-width:2.2;opacity:.55}
+.rail-line{
+  stroke:#94a3b6;
+  stroke-width:1.2;
+  stroke-dasharray:5 8;
+  opacity:.58;
+}
+.rail-label{fill:#7b8898;font-size:10.5px;font-weight:700;letter-spacing:.02em}
+.pivot-dot{fill:#fff;stroke:#40688e;stroke-width:2.4}
+.pivot-stub{stroke:#40688e;stroke-width:1.5;opacity:.78}
+.rod-line{stroke:#3f5672;stroke-width:2.6;stroke-linecap:round}
+.rod-label{
+  fill:#1b7a72;
+  font-family:"Cambria Math","Times New Roman",serif;
+  font-size:12.5px;
+  font-style:italic;
+  font-weight:800;
+}
+.trajectory-arc{
+  fill:none;
+  stroke:#95a3b4;
+  stroke-width:1.3;
+  stroke-dasharray:4 7;
+  opacity:.5;
+}
+.ghost-rod{
+  stroke:#a2afbe;
+  stroke-width:1.3;
+  stroke-dasharray:3 5;
+  opacity:.42;
+}
+.ghost-ball{
+  fill:none;
+  stroke:#9ca9b8;
+  stroke-width:1.4;
+  stroke-dasharray:2 3;
+  opacity:.5;
+}
+.theta-arc{stroke:#9aa8b7;stroke-width:1.1;opacity:.8}
+.theta-label{fill:#7c8999;font-size:11.5px;font-weight:700}
+.cart-mast{stroke:#3f668a;stroke-width:4;opacity:.82}
+.cart-mast-plate{fill:#315577;opacity:.85}
+.wheel-tire{fill:#25384f;stroke:#132238;stroke-width:1.1}
+.wheel-hub{fill:#e9eff6;stroke:#8294a9;stroke-width:1}
+.wheel-spoke{stroke:#a8b7c6;stroke-width:1.2}
+.base-mass{
+  fill:#315577;
+  font-family:"Cambria Math","Times New Roman",serif;
+  font-size:20px;
+  font-weight:800;
+  font-style:italic;
+}
+#scene.is-done .board-body{stroke:var(--blue)}
+#scene.is-done .rod-line{stroke:var(--accent-2)}
+#scene.is-done .complete-note{opacity:1}
+@media(prefers-reduced-motion:reduce){
+  .bottom-pulse.is-active{animation:none}
+}
+
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="hero">
+    <div class="hero-main">
+      <div class="kicker">高中物理 · 动量守恒 · 人船模型拓展</div>
+      <h1>摆球荡下，<em>小车左退</em></h1>
+      <p class="sub">小车 M 上固定竖直支架，顶端 O 用长 L 的轻杆悬挂摆球 m，初始杆水平向左。由静止释放后，摆球向右摆，小车向左后退；水平方向无外力，系统总动量为零，质心横坐标不变。</p>
+    </div>
+    <aside class="hero-plaque" aria-label="系统水平方向总动量">
+      <span class="plaque-kicker">水平方向 · 系统总动量</span>
+      <div class="plaque-value">p<sub>水平</sub> = 0</div>
+      <span class="plaque-sub">m : M = <b id="plaqueRatio">1 : 3.0</b> · 质心不动</span>
+    </aside>
+  </header>
+
+  <main class="shell">
+
+    <section class="stage-card" aria-label="单摆与人船模型动画">
+      <div class="stage-head">
+        <div class="stage-title">
+          <span class="live-dot" aria-hidden="true"></span>
+          动态情景
+          <span class="stage-sub" id="stageSub">M = 60.0 kg · 2L = 3.60 m</span>
+        </div>
+        <div class="legend" aria-label="图例">
+          <span class="item"><i class="dot ball"></i>摆球</span>
+          <span class="item"><i class="dot cart"></i>小车</span>
+          <span class="item"><i class="legend-green"></i>对地位移</span>
+          <span class="item"><i class="legend-cm"></i>系统质心</span>
+          <span class="item"><i class="legend-ghost"></i>初始位置</span>
+        </div>
+      </div>
+
+      <div class="scene-wrap" id="sceneWrap">
+        <svg id="scene" viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid meet"
+             role="img" aria-label="摆球从左侧水平位置摆到右侧水平位置，小车向左后退的动态示意图">
+          <defs>
+            <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#f9fbfc"/>
+              <stop offset="100%" stop-color="#f5f8fa"/>
+            </linearGradient>
+            <linearGradient id="boardFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#f2f7fb"/>
+              <stop offset="100%" stop-color="#dce9f4"/>
+            </linearGradient>
+            <linearGradient id="cartFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#edf4fa"/>
+              <stop offset="100%" stop-color="#d9e7f3"/>
+            </linearGradient>
+            <radialGradient id="ballFill" cx="35%" cy="28%" r="75%">
+              <stop offset="0%" stop-color="#ffb292"/>
+              <stop offset="42%" stop-color="#f26a42"/>
+              <stop offset="100%" stop-color="#d94721"/>
+            </radialGradient>
+            <filter id="cartShadow" x="-15%" y="-25%" width="130%" height="160%">
+              <feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#173454" flood-opacity=".14"/>
+            </filter>
+            <filter id="ballShadow" x="-45%" y="-45%" width="190%" height="190%">
+              <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#8f2f16" flood-opacity=".25"/>
+            </filter>
+            <filter id="ballShadowDone" x="-70%" y="-70%" width="240%" height="240%">
+              <feDropShadow dx="0" dy="0" stdDeviation="5" flood-color="#e8552d" flood-opacity=".6"/>
+            </filter>
+            <pattern id="groundHatch" width="14" height="14" patternUnits="userSpaceOnUse"
+                     patternTransform="rotate(45)">
+              <line x1="0" y1="0" x2="0" y2="14" stroke="#7d8b9b" stroke-width="1.2"/>
+            </pattern>
+          </defs>
+
+          <rect x="0" y="0" width="1000" height="620" fill="#fbfaf6"/>
+          <rect x="0" y="0" width="1000" height="470" fill="url(#skyGrad)"/>
+          <g opacity=".22">
+            <line x1="100" y1="120" x2="100" y2="470" stroke="#d6e0e9" stroke-width="1"/>
+            <line x1="200" y1="120" x2="200" y2="470" stroke="#d6e0e9" stroke-width="1"/>
+            <line x1="300" y1="120" x2="300" y2="470" stroke="#d6e0e9" stroke-width="1"/>
+            <line x1="400" y1="120" x2="400" y2="470" stroke="#d6e0e9" stroke-width="1"/>
+            <line x1="500" y1="120" x2="500" y2="470" stroke="#d6e0e9" stroke-width="1"/>
+            <line x1="600" y1="120" x2="600" y2="470" stroke="#d6e0e9" stroke-width="1"/>
+            <line x1="700" y1="120" x2="700" y2="470" stroke="#d6e0e9" stroke-width="1"/>
+            <line x1="800" y1="120" x2="800" y2="470" stroke="#d6e0e9" stroke-width="1"/>
+            <line x1="900" y1="120" x2="900" y2="470" stroke="#d6e0e9" stroke-width="1"/>
+          </g>
+
+          <rect x="55" y="472" width="890" height="15" fill="url(#groundHatch)" opacity=".85"></rect>
+          <line x1="45" y1="470" x2="955" y2="470" class="ground-line"></line>
+
+
+
+          <g id="relGroup" aria-hidden="true">
+            <text id="relLabel" class="scene-label relative-label halo" x="560" y="63" text-anchor="middle">摆球水平跨度 2L = 3.60 m</text>
+            <line id="relLine" class="relative-line" x1="380" y1="82" x2="740" y2="82"/>
+            <polygon id="relHeadL" class="relative-head" points="380,82 392,76.5 392,87.5"/>
+            <polygon id="relHeadR" class="relative-head" points="740,82 728,76.5 728,87.5"/>
+            <line id="relTickL" class="relative-tick" x1="380" y1="75" x2="380" y2="91"/>
+            <line id="relTickR" class="relative-tick" x1="740" y1="75" x2="740" y2="91"/>
+          </g>
+
+          <g>
+            <text id="labelCM" class="scene-label cm-label halo" x="515" y="112" text-anchor="middle">系统质心 · 始终不动</text>
+            <text id="labelInitial" class="scene-label halo" x="380" y="143" text-anchor="middle" fill="#78879a">m 摆球初始</text>
+            <text id="finalLabel" class="scene-label final-label halo" x="650" y="130" text-anchor="middle">m 终点</text>
+          </g>
+
+
+          <g id="baseGroup" transform="translate(0 0)">
+            <ellipse cx="560" cy="470" rx="145" ry="6" fill="#17243a" opacity=".09"></ellipse>
+            <path id="ghostArc" class="trajectory-arc" d="M380,180 A180,180 0 0 0 740,180"></path>
+
+            <line id="cartMast" class="cart-mast" x1="560" y1="180" x2="560" y2="396"></line>
+            <rect id="cartBody" class="cart-body" x="430" y="395" width="260" height="37" rx="10"></rect>
+            <line class="cart-base-shine" x1="442" y1="426" x2="678" y2="426"></line>
+            <text id="baseMassText" class="cart-mass halo" x="590" y="421" text-anchor="start">M</text>
+
+            <g transform="translate(460 455)"><g id="wheelL">
+              <circle class="wheel-tire" cx="0" cy="0" r="15"></circle>
+              <circle class="wheel-hub" cx="0" cy="0" r="5.3"></circle>
+              <line class="wheel-spoke" x1="-11" y1="0" x2="11" y2="0"></line>
+              <line class="wheel-spoke" x1="0" y1="-11" x2="0" y2="11"></line>
+            </g></g>
+            <g transform="translate(660 455)"><g id="wheelR">
+              <circle class="wheel-tire" cx="0" cy="0" r="15"></circle>
+              <circle class="wheel-hub" cx="0" cy="0" r="5.3"></circle>
+              <line class="wheel-spoke" x1="-11" y1="0" x2="11" y2="0"></line>
+              <line class="wheel-spoke" x1="0" y1="-11" x2="0" y2="11"></line>
+            </g></g>
+
+            <circle id="pivot" class="pivot-dot" cx="560" cy="180" r="4.2"></circle>
+            <text id="oLabel" class="o-label halo" x="576" y="171" text-anchor="start">O</text>
+
+            <circle id="bottomPoint" cx="560" cy="360" r="4.2" fill="#275b8a"></circle>
+            <circle id="bottomPulse" class="bottom-pulse" cx="560" cy="360" r="10"></circle>
+            <text id="pLabel" class="point-small halo" x="560" y="391" text-anchor="middle">P 最低点</text>
+          </g>
+
+
+          <g>
+            <line id="guideInitial" class="ref-guide" x1="380" y1="151" x2="380" y2="466"/>
+            <line id="guideCM" class="cm-guide" x1="515" y1="120" x2="515" y2="598"/>
+            <line id="guideFinal" class="final-guide" x1="650" y1="151" x2="650" y2="466"/>
+            <path id="cmMarker" d="M0,0 l6,6 -6,6 -6,-6 Z" fill="#c33f49"></path>
+          </g>
+
+          <line id="rodLine" class="rod-line" x1="560" y1="180" x2="380" y2="180"></line>
+          <text id="rodLabel" class="rod-label halo" x="470" y="198" text-anchor="middle">L</text>
+
+          <g id="ballGroup" transform="translate(380 180)">
+            <circle class="ball" cx="0" cy="0" r="15"></circle>
+            <text class="ball-label" x="0" y="4" text-anchor="middle">m</text>
+          </g>
+
+
+          <g class="initial-ghost" aria-hidden="true">
+            <rect class="ghost-state-line" x="430" y="395" width="260" height="37" rx="10"></rect>
+            <line class="ghost-state-line" x1="560" y1="180" x2="560" y2="396"></line>
+            <circle class="ghost-state-line" cx="460" cy="455" r="15"></circle>
+            <circle class="ghost-state-line" cx="660" cy="455" r="15"></circle>
+            <circle class="ghost-state-line" cx="560" cy="180" r="4.2"></circle>
+            <line class="ghost-state-line" x1="560" y1="180" x2="380" y2="180"></line>
+            <circle class="ghost-state-accent" cx="380" cy="180" r="15"></circle>
+          </g>
+
+
+          <g id="baseDim" class="disp-dim" aria-label="小车对地位移">
+            <line id="baseDimLine" class="dim-line dim-arrow-part" x1="430" y1="530" x2="430" y2="530"></line>
+            <polygon id="baseHeadL" class="dim-head dim-arrow-part" points="430,530 430,530 430,530"></polygon>
+            <polygon id="baseHeadR" class="dim-head dim-arrow-part" points="430,530 430,530 430,530"></polygon>
+            <line id="baseTickL" class="dim-tick dim-arrow-part" x1="430" y1="523" x2="430" y2="537"></line>
+            <line id="baseTickR" class="dim-tick dim-arrow-part" x1="430" y1="523" x2="430" y2="537"></line>
+            <circle id="baseDotL" class="dim-dot dim-arrow-part" cx="430" cy="530" r="2.8"></circle>
+            <circle id="baseDotR" class="dim-dot dim-arrow-part" cx="430" cy="530" r="2.8"></circle>
+            <text id="baseDimText" class="dim-text halo" x="430" y="518" text-anchor="middle">x<tspan dx="1" dy="3" font-size="9.5">车</tspan><tspan id="baseDimValue" dx="1" dy="-3"> = 0.00 m</tspan></text>
+          </g>
+
+          <g id="xmDim" class="disp-dim" aria-label="摆球对地位移">
+            <line id="xmDimLine" class="dim-line dim-arrow-part" x1="380" y1="575" x2="380" y2="575"></line>
+            <polygon id="xmHeadL" class="dim-head dim-arrow-part" points="380,575 380,575 380,575"></polygon>
+            <polygon id="xmHeadR" class="dim-head dim-arrow-part" points="380,575 380,575 380,575"></polygon>
+            <line id="xmTickL" class="dim-tick dim-arrow-part" x1="380" y1="568" x2="380" y2="582"></line>
+            <line id="xmTickR" class="dim-tick dim-arrow-part" x1="380" y1="568" x2="380" y2="582"></line>
+            <circle id="xmDotL" class="dim-dot dim-arrow-part" cx="380" cy="575" r="2.8"></circle>
+            <circle id="xmDotR" class="dim-dot dim-arrow-part" cx="380" cy="575" r="2.8"></circle>
+            <text id="xmDimText" class="dim-text halo" x="380" y="563" text-anchor="middle">x<tspan dx="1" dy="3" font-size="9.5">m</tspan><tspan id="xmDimValue" dx="1" dy="-3"> = 0.00 m</tspan></text>
+          </g>
+
+          <g class="complete-note" aria-hidden="true">
+            <rect x="795" y="510" width="145" height="30" rx="8" fill="#fff6f1" stroke="#efc1b1"></rect>
+            <text x="867.5" y="530" text-anchor="middle" font-size="11.5" font-weight="700" fill="#b64e2d">到达右侧 · 同时静止</text>
+          </g>
+        </svg>
+      </div>
+
+      <div class="scene-caption">
+        <span>L = <b id="captionL">1.80 m</b></span><span class="sep"></span>
+        <span>2L = <b id="captionSpan">3.60 m</b></span><span class="sep"></span>
+        <span>杆长 L · 2L 水平跨度 · 从左侧水平释放</span><span class="sep"></span>
+        <span>灰色虚线：初始位置</span>
+        <span class="swipe-hint">左右滑动查看完整图</span>
+      </div>
+
+      <div class="transport">
+        <button class="btn btn-play" id="playBtn" type="button" aria-label="播放动画">
+          <span class="btn-icon" id="playIcon" aria-hidden="true">▶</span>
+          <span id="playText">播放</span>
+        </button>
+        <button class="btn btn-ghost" id="resetBtn" type="button">
+          <span aria-hidden="true">↺</span> 重置
+        </button>
+        <span class="progress-chip">行程 <b id="progressPercent">0%</b></span>
+        <div class="mass-box">
+          <label for="massRange">质量比 m : M</label>
+          <input id="massRange" type="range" min="1.5" max="5" step="0.1" value="3"
+                 aria-label="底座质量与摆球质量的比值，拖动后自动重置">
+          <output id="massValue" for="massRange">1 : 3.0</output>
+        </div>
+      </div>
+    </section>
+
+    <aside class="side">
+      <section class="card laws-card" aria-labelledby="lawTitle">
+        <div class="card-eyebrow">守恒主线</div>
+        <div class="card-title" id="lawTitle">水平方向 · 人船模型</div>
+
+        <div class="eq-main">
+          m v<sub>x</sub>
+          <span class="eq-sign">=</span>
+          M V
+        </div>
+        <div class="eq-directions">
+          <span class="dir-pill ball">摆球 v<sub>x</sub> →</span>
+          <span class="dir-pill cart">← 小车 V</span>
+          <span class="velocity-pill">v<sub>x</sub> : V = <b id="lawVelRatio">3.00 : 1</b></span>
+        </div>
+        <p class="eq-note">任意时刻摆球与底座的水平速度反向；经过最低点速度最大，两端点同时减为零。</p>
+
+        <div class="law-divider"></div>
+        <div class="rule-label"><span>位移约束</span><span>摆球相对底座走过 2L</span></div>
+        <div class="formula-line">x<sub>m</sub> + x<sub>车</sub> = 2L</div>
+        <div class="formula-line">x<sub>车</sub> =
+          <span class="frac"><span>m</span><span>m + M</span></span>
+          2L
+        </div>
+        <div class="formula-line">x<sub>m</sub> =
+          <span class="frac"><span>M</span><span>m + M</span></span>
+          2L
+        </div>
+
+        <div class="params">
+          <div class="param"><span>摆杆长度 L</span><b id="paramL">1.80 m</b></div>
+          <div class="param"><span>相对水平跨度 2L</span><b id="paramSpan">3.60 m</b></div>
+          <div class="param"><span>摆球质量 m</span><b id="paramBallMass">20.0 kg</b></div>
+          <div class="param"><span>小车质量 M</span><b id="paramBaseMass">60.0 kg</b></div>
+        </div>
+
+        <div class="energy-note">
+          <b>最低点能量</b>
+          <span class="e-form">mgL = ½ m v<sub>x</sub><sup>2</sup> + ½ M V<sup>2</sup></span>
+        </div>
+      </section>
+
+      <section class="card live-card" id="liveCard" aria-labelledby="liveTitle">
+        <div class="card-title" id="liveTitle">
+          <span>实时验证</span>
+          <span class="status-pill" id="statusPill">准备就绪</span>
+        </div>
+
+        <div class="metric-pair">
+          <div class="metric">
+            <div class="metric-name">摆球对地 x<sub>m</sub> <small>→ 向右</small></div>
+            <div class="metric-value ball"><span id="xmValue">0.00</span> <small>m</small></div>
+          </div>
+          <div class="metric">
+            <div class="metric-name">小车对地 x<sub>车</sub> <small>← 向左</small></div>
+            <div class="metric-value cart"><span id="baseValue">0.00</span> <small>m</small></div>
+          </div>
+        </div>
+
+        <div class="alloc-block">
+          <div class="alloc-top">
+            <span>位移合计 <span class="alloc-inline">x<sub>m</sub> : x<sub>车</sub> = M : m</span></span>
+            <b id="sumValue">0.00 / 3.60 m</b>
+          </div>
+          <div class="alloc-track" aria-hidden="true">
+            <span class="alloc-ball" id="xmFill"></span>
+            <span class="alloc-cart" id="baseFill"></span>
+          </div>
+          <div class="alloc-caption">
+            <span class="share">摆球</span>
+            <span id="shareRatioText">3.00 : 1.00</span>
+            <span class="share">小车</span>
+          </div>
+        </div>
+
+        <div class="verify" id="verifyBox">
+          <span class="verify-mark" aria-hidden="true">=</span>
+          <div>
+            <b>m x<sub>m</sub> = M x<sub>车</sub></b>
+            <span class="nums" id="verifyNumbers">质量矩 0.0 = 0.0 kg·m</span>
+          </div>
+        </div>
+
+        <div class="vel-line">
+          <span>水平速度大小比（非零时）</span>
+          <b id="liveVelRatio">3.00 : 1.00</b>
+        </div>
+      </section>
+    </aside>
+
+    <section class="card result-card result-wide" id="resultCard" aria-labelledby="resultTitle">
+      <div class="result-intro">
+        <div class="card-eyebrow">最终分配</div>
+        <h2 class="result-title" id="resultTitle">车重则退得少，球轻则走得远</h2>
+        <p class="result-lead">摆球从左侧水平荡到右侧水平，相对小车走过 2L；小车向左后退，二者对地位移之和仍为 2L。</p>
+        <p class="result-lead">从一侧水平到另一侧水平，高度复原，动能重新减为零；到达右侧时二者同时静止。</p>
+      </div>
+      <div class="result-body">
+        <div class="result-grid">
+          <div class="result-item ball">
+            <div class="result-label"><i class="ball"></i>摆球对地 · 向右</div>
+            <div class="result-math">
+              x<sub>m</sub> =
+              <span class="frac"><span>M</span><span>m + M</span></span>
+              2L
+            </div>
+            <div class="result-calc" id="xmCalc">= 2.70 m</div>
+            <div class="result-value" id="xmFinal">2.70 m</div>
+          </div>
+
+          <div class="result-item cart">
+            <div class="result-label"><i class="cart"></i>小车对地 · 向左</div>
+            <div class="result-math">
+              x<sub>车</sub> =
+              <span class="frac"><span>m</span><span>m + M</span></span>
+              2L
+            </div>
+            <div class="result-calc" id="baseCalc">= 0.90 m</div>
+            <div class="result-value" id="baseFinal">0.90 m</div>
+          </div>
+        </div>
+
+        <div class="verdict" id="verdict">
+          <span class="v-icon" aria-hidden="true">✓</span>
+          <div>
+            <b>质心不动</b>
+            <span id="verdictText">x<sub>m</sub> + x<sub>车</sub> = 3.60 m = 2L</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span><b>约定：</b>位移均相对地面，向右为正；摆球视为质点，轻杆不可伸长。</span>
+    <span>可在脚本 <b>CONFIG</b> 中修改 L、摆球质量与默认质量比</span>
+  </footer>
+</div>
+
+<script>
+
+/* ============================================================
+   单摆—可动底座：人船模型拓展
+   ------------------------------------------------------------
+   · 摆杆长 L，摆球相对底座的水平位移从 0 到 2L；
+   · 水平动量守恒：m v_x = M_base V；
+   · 位移分配：x_m + x_base = 2L；
+   · 运动方向由 MODE 决定：
+       board：木板向右平移，摆球向左摆；
+       cart ：小车向左后退，摆球向右摆。
+   ============================================================ */
+const MODE = 'cart';
+const MODEL = {
+  board: {
+    D: 1,              // 底座位移方向，+1 向右
+    O_X0: 500,         // 摆轴初始横坐标
+    O_Y: 231,          // 摆轴高度
+    BALL_X0: 680,      // 摆球初始横坐标（B 端下方）
+    BASE_EDGE0: 320,   // 木板初始左端
+    EDGE_OFFSET: 360,  // 木板位移改在右端标注
+    BASE_CENTER0: 500  // 木板质心横坐标
+  },
+  cart: {
+    D: -1,             // 小车向左后退
+    O_X0: 560,         // 摆轴初始横坐标
+    O_Y: 180,          // 摆轴高度
+    BALL_X0: 380,      // 摆球初始横坐标（左侧水平）
+    BASE_EDGE0: 430,   // 小车初始左端
+    EDGE_OFFSET: 0,
+    BASE_CENTER0: 560  // 小车质心横坐标
+  }
+}[MODE];
+
+const CONFIG = {
+  L_m: 1.80,             // 摆杆长度 L
+  ballMassKg: 20.0,      // 摆球质量 m
+  massRatio: 3.0,        // 底座质量 / 摆球质量
+  ratioMin: 1.5,
+  ratioMax: 5.0,
+  duration: 9.5,         // 一个完整半摆的时长
+  L_PX: 180,             // 摆杆在画面中的长度
+  DIM_BASE_Y: 530,
+  DIM_BALL_Y: 575
+};
+
+const SPAN_M = 2 * CONFIG.L_m;      // 相对水平跨度 2L
+const SCALE = (2 * CONFIG.L_PX) / SPAN_M;
+const $ = (id) => document.getElementById(id);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const ratioLabel = (n) => `1 : ${n.toFixed(1)}`;
+const speedLabel = (n) => `${n.toFixed(2)} : 1.00`;
+
+const state = {
+  playing: false,
+  done: false,
+  elapsed: 0,
+  lastTs: null,
+  ratio: CONFIG.massRatio,
+  lastHalf: 1,
+  flashUntil: 0
+};
+
+/* ---------------- 由质量比推导最终位移与质心 ---------------- */
+function refreshStatic() {
+  const n = state.ratio;
+  const baseMass = CONFIG.ballMassKg * n;
+  const baseFinalM = SPAN_M / (1 + n);
+  const xmFinalM = SPAN_M * n / (1 + n);
+  const baseFinalPx = baseFinalM * SCALE;
+  const finalBallX = MODEL.O_X0 + MODEL.D * (baseFinalPx - CONFIG.L_PX);
+  const baseFinalEdge = MODEL.BASE_EDGE0 + MODEL.D * baseFinalPx;
+  const cmX = (n * MODEL.BASE_CENTER0 + MODEL.BALL_X0) / (1 + n);
+
+  $('plaqueRatio').textContent = ratioLabel(n);
+  $('stageSub').textContent = `M = ${baseMass.toFixed(1)} kg · 2L = ${SPAN_M.toFixed(2)} m`;
+  $('paramL').textContent = `${CONFIG.L_m.toFixed(2)} m`;
+  $('paramSpan').textContent = `${SPAN_M.toFixed(2)} m`;
+  $('paramBallMass').textContent = `${CONFIG.ballMassKg.toFixed(1)} kg`;
+  $('paramBaseMass').textContent = `${baseMass.toFixed(1)} kg`;
+  $('captionL').textContent = `${CONFIG.L_m.toFixed(2)} m`;
+  $('captionSpan').textContent = `${SPAN_M.toFixed(2)} m`;
+  $('lawVelRatio').textContent = speedLabel(n);
+  $('liveVelRatio').textContent = speedLabel(n);
+  $('shareRatioText').textContent = `${n.toFixed(2)} : 1.00`;
+  $('relLabel').textContent = `摆球水平跨度 2L = ${SPAN_M.toFixed(2)} m`;
+
+  $('guideCM').setAttribute('x1', cmX);
+  $('guideCM').setAttribute('x2', cmX);
+  $('labelCM').setAttribute('x', cmX);
+  $('cmMarker').setAttribute('transform', `translate(${cmX} 144)`);
+  $('guideFinal').setAttribute('x1', finalBallX);
+  $('guideFinal').setAttribute('x2', finalBallX);
+  $('finalLabel').setAttribute('x', finalBallX);
+
+  $('xmFinal').textContent = `${xmFinalM.toFixed(2)} m`;
+  $('baseFinal').textContent = `${baseFinalM.toFixed(2)} m`;
+  $('xmCalc').textContent = `= ${xmFinalM.toFixed(2)} m`;
+  $('baseCalc').textContent = `= ${baseFinalM.toFixed(2)} m`;
+  $('verdictText').innerHTML =
+    `x<sub>m</sub> + x<sub>车</sub> = ${SPAN_M.toFixed(2)} m = 2L`;
+
+  const fill = ((n - CONFIG.ratioMin) / (CONFIG.ratioMax - CONFIG.ratioMin)) * 100;
+  $('massRange').style.setProperty('--fill', `${fill}%`);
+  $('massValue').textContent = ratioLabel(n);
+}
+
+/* ---------------- 双向箭头 ---------------- */
+function updateDoubleArrow(lineId, headLId, headRId, tickLId, tickRId, dotLId, dotRId, x1, x2, y) {
+  const active = Math.abs(x2 - x1) > 1.5;
+  $(lineId).setAttribute('x1', x1);
+  $(lineId).setAttribute('x2', x2);
+  $(lineId).setAttribute('y1', y);
+  $(lineId).setAttribute('y2', y);
+
+  $(headLId).setAttribute('points', `${x1},${y} ${x1 + 9},${y - 5} ${x1 + 9},${y + 5}`);
+  $(headRId).setAttribute('points', `${x2},${y} ${x2 - 9},${y - 5} ${x2 - 9},${y + 5}`);
+
+  $(tickLId).setAttribute('x1', x1);
+  $(tickLId).setAttribute('x2', x1);
+  $(tickLId).setAttribute('y1', y - 7);
+  $(tickLId).setAttribute('y2', y + 7);
+  $(tickRId).setAttribute('x1', x2);
+  $(tickRId).setAttribute('x2', x2);
+  $(tickRId).setAttribute('y1', y - 7);
+  $(tickRId).setAttribute('y2', y + 7);
+
+  $(dotLId).setAttribute('cx', x1);
+  $(dotLId).setAttribute('cy', y);
+  $(dotRId).setAttribute('cx', x2);
+  $(dotRId).setAttribute('cy', y);
+
+  $(lineId).parentElement.querySelectorAll('.dim-arrow-part').forEach(el => {
+    el.style.opacity = active ? '1' : '0';
+  });
+}
+
+/* ---------------- 每帧更新 ---------------- */
+function render() {
+  const n = state.ratio;
+  const p = clamp(state.elapsed / CONFIG.duration, 0, 1);
+
+  // 从一侧水平摆到另一侧水平：角度 0 → π（向下经过最低点）
+  const alpha = state.done ? Math.PI : Math.PI * (1 - Math.cos(Math.PI * p)) / 2;
+  const s = CONFIG.L_m * (1 - Math.cos(alpha));      // 摆球相对底座走过的水平位移
+  const baseShift = s / (1 + n);                     // 底座对地位移
+  const xm = s - baseShift;                          // 摆球对地位移
+  const basePx = baseShift * SCALE;
+  const baseGroupX = MODEL.D * basePx;
+
+  // 底座（木板或小车）
+  $('baseGroup').setAttribute('transform', `translate(${baseGroupX} 0)`);
+  $('relGroup').setAttribute('transform', `translate(${baseGroupX} 0)`);
+
+  // 摆球：底座平移 + 杆相对转角
+  const pivotX = MODEL.O_X0 + baseGroupX;
+  const ballX = pivotX + MODEL.D * CONFIG.L_PX * Math.cos(alpha);
+  const ballY = MODEL.O_Y + CONFIG.L_PX * Math.sin(alpha);
+  $('ballGroup').setAttribute('transform', `translate(${ballX} ${ballY})`);
+
+  // 摆杆与 L 标注
+  $('rodLine').setAttribute('x1', pivotX);
+  $('rodLine').setAttribute('y1', MODEL.O_Y);
+  $('rodLine').setAttribute('x2', ballX);
+  $('rodLine').setAttribute('y2', ballY);
+  $('rodLabel').setAttribute('x', (pivotX + ballX) / 2);
+  $('rodLabel').setAttribute('y', (MODEL.O_Y + ballY) / 2 + 18);
+
+  // 小车车轮随位移转动（木板版没有车轮，元素不存在时自动跳过）
+  const wheelAngle = (baseGroupX / 15) * (180 / Math.PI);
+  ['wheelL', 'wheelR'].forEach(id => {
+    const el = $(id);
+    if (el) el.setAttribute('transform', `rotate(${wheelAngle})`);
+  });
+
+  // 底座与摆球的对地位移箭头
+  const baseEdge0 = MODEL.BASE_EDGE0 + MODEL.EDGE_OFFSET;
+  const baseCurrent = baseEdge0 + baseGroupX;
+  const bx1 = Math.min(baseEdge0, baseCurrent);
+  const bx2 = Math.max(baseEdge0, baseCurrent);
+  updateDoubleArrow('baseDimLine', 'baseHeadL', 'baseHeadR',
+                    'baseTickL', 'baseTickR', 'baseDotL', 'baseDotR',
+                    bx1, bx2, CONFIG.DIM_BASE_Y);
+
+  const ball1 = Math.min(MODEL.BALL_X0, ballX);
+  const ball2 = Math.max(MODEL.BALL_X0, ballX);
+  updateDoubleArrow('xmDimLine', 'xmHeadL', 'xmHeadR',
+                    'xmTickL', 'xmTickR', 'xmDotL', 'xmDotR',
+                    ball1, ball2, CONFIG.DIM_BALL_Y);
+
+  $('baseDimText').setAttribute('x', (bx1 + bx2) / 2);
+  $('xmDimText').setAttribute('x', (ball1 + ball2) / 2);
+  $('baseDimText').querySelector('#baseDimValue').textContent = ` = ${baseShift.toFixed(2)} m`;
+  $('xmDimValue').textContent = ` = ${xm.toFixed(2)} m`;
+
+  // 实时数据
+  $('xmValue').textContent = xm.toFixed(2);
+  $('baseValue').textContent = baseShift.toFixed(2);
+  $('sumValue').textContent = `${(xm + baseShift).toFixed(2)} / ${SPAN_M.toFixed(2)} m`;
+  $('xmFill').style.width = `${(xm / SPAN_M) * 100}%`;
+  $('baseFill').style.width = `${(baseShift / SPAN_M) * 100}%`;
+
+  const moment = CONFIG.ballMassKg * xm;
+  $('verifyNumbers').textContent =
+    `m x_m = ${moment.toFixed(1)}，M x_车 = ${(CONFIG.ballMassKg * n * baseShift).toFixed(1)} kg·m`;
+  $('verifyBox').classList.toggle('is-done', state.done);
+
+  // 经过最低点时闪一下
+  const half = p >= 0.5 ? 2 : 1;
+  if (state.playing && state.lastHalf === 1 && half === 2) flashBottom();
+  state.lastHalf = half;
+
+  $('progressPercent').textContent = `${Math.round(p * 100)}%`;
+  if (state.done) {
+    setStatus('验证完成', 'done');
+  } else if (performance.now() < state.flashUntil) {
+    setStatus('最低点 · 速度最大', 'flash');
+  } else if (state.playing) {
+    setStatus(p < 0.5 ? '摆球下落' : '摆球上升', 'active');
+  } else if (state.elapsed > 0.02) {
+    setStatus('已暂停', '');
+  } else {
+    setStatus('准备就绪', '');
+  }
+
+  $('scene').classList.toggle('is-done', state.done);
+  $('liveCard').classList.toggle('is-done', state.done);
+  $('resultCard').classList.toggle('is-done', state.done);
+
+  if (state.playing) {
+    $('playIcon').textContent = '❚❚';
+    $('playText').textContent = '暂停';
+    $('playBtn').classList.add('is-playing');
+  } else {
+    $('playIcon').textContent = '▶';
+    $('playText').textContent = state.done ? '重播' : (state.elapsed > 0.02 ? '继续' : '播放');
+    $('playBtn').classList.remove('is-playing');
+  }
+}
+
+function flashBottom() {
+  state.flashUntil = performance.now() + 950;
+  const ring = $('bottomPulse');
+  ring.classList.remove('is-active');
+  void ring.getBoundingClientRect();
+  ring.classList.add('is-active');
+  setTimeout(() => ring.classList.remove('is-active'), 1050);
+}
+
+function setStatus(text, kind) {
+  const el = $('statusPill');
+  el.textContent = text;
+  el.className = 'status-pill' + (kind ? ` ${kind}` : '');
+}
+
+/* ---------------- 动画循环 ---------------- */
+function tick(ts) {
+  if (!state.playing) return;
+  if (state.lastTs === null) state.lastTs = ts;
+  const dt = Math.min(0.05, (ts - state.lastTs) / 1000);
+  state.lastTs = ts;
+  state.elapsed += dt;
+
+  if (state.elapsed >= CONFIG.duration) {
+    state.elapsed = CONFIG.duration;
+    state.playing = false;
+    state.done = true;
+    state.lastTs = null;
+    render();
+    return;
+  }
+  render();
+  requestAnimationFrame(tick);
+}
+
+function play() {
+  if (state.done) reset();
+  state.playing = true;
+  state.lastTs = null;
+  render();
+  requestAnimationFrame(tick);
+}
+function pause() {
+  state.playing = false;
+  state.lastTs = null;
+  render();
+}
+function reset() {
+  state.playing = false;
+  state.elapsed = 0;
+  state.done = false;
+  state.lastTs = null;
+  state.lastHalf = 1;
+  state.flashUntil = 0;
+  $('bottomPulse').classList.remove('is-active');
+  render();
+}
+
+$('playBtn').addEventListener('click', () => {
+  if (state.playing) pause();
+  else play();
+});
+$('resetBtn').addEventListener('click', reset);
+$('massRange').addEventListener('input', (e) => {
+  state.ratio = parseFloat(e.target.value);
+  refreshStatic();
+  reset();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.code !== 'Space') return;
+  const tag = document.activeElement && document.activeElement.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'BUTTON') return;
+  e.preventDefault();
+  if (state.playing) pause();
+  else play();
+});
+
+function centerScene() {
+  const wrap = $('sceneWrap');
+  if (!wrap) return;
+  const overflow = wrap.scrollWidth - wrap.clientWidth;
+  if (overflow > 8) wrap.scrollLeft = overflow / 2;
+}
+window.addEventListener('resize', centerScene);
+
+state.ratio = parseFloat($('massRange').value);
+refreshStatic();
+reset();
+centerScene();
+
+</script>
+</body>
+</html>

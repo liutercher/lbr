@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>卫星变轨交互演示（高考·万有引力与航天）</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='4' fill='%23C0492B'/%3E%3Cellipse cx='16' cy='16' rx='13' ry='6' fill='none' stroke='%232563A8' stroke-width='1.6'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#EDF1F5; --panel:#FFFFFF; --ink:#1E2835; --muted:#5B6B7C; --line:#C9D5E1;
+  --blue:#2563A8; --blue-soft:#DCE8F5; --orange:#D96633; --orange-soft:#FBE7DC;
+  --teal:#2F8F83; --teal-soft:#DCEFEB; --red:#C0492B; --ok:#3C8C57;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);
+  font-family:"Microsoft YaHei","PingFang SC","Source Han Sans SC",system-ui,sans-serif;
+  line-height:1.5;font-size:15px}
+.wrap{max-width:1180px;margin:0 auto;padding:18px 16px 34px}
+header.top{margin-bottom:14px}
+header.top h1{font-size:22px;margin:0 0 4px;font-weight:700;letter-spacing:.5px}
+header.top p{margin:0;color:var(--muted);font-size:13.5px}
+.badge{display:inline-block;font-size:12px;color:var(--blue);background:var(--blue-soft);
+  border:1px solid #BFD6EE;border-radius:4px;padding:1px 8px;margin-right:6px}
+.layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:14px}
+@media(max-width:860px){.layout{grid-template-columns:1fr}}
+.stage-card,.panel,.notes{background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.stage-card{padding:10px 10px 6px}
+.stage-card svg{width:100%;height:auto;display:block}
+.panel{padding:14px 14px 12px;display:flex;flex-direction:column;gap:14px}
+.sec-title{font-size:13px;font-weight:700;color:var(--muted);letter-spacing:1px;
+  border-left:3px solid var(--blue);padding-left:8px;margin:0 0 8px}
+.row{display:flex;align-items:center;gap:10px;margin:8px 0}
+.row label{flex:0 0 96px;font-size:13.5px;color:var(--ink)}
+.row input[type=range]{flex:1;min-width:0;accent-color:var(--blue)}
+.row .val{flex:0 0 74px;text-align:right;font-variant-numeric:tabular-nums;font-size:13.5px}
+.seg{display:flex;gap:8px}
+.seg button{flex:1;min-height:38px;border:1px solid var(--line);background:#F6F9FC;border-radius:6px;
+  color:var(--ink);font-size:13.5px;cursor:pointer;padding:6px 8px}
+.seg button.on-up{background:var(--orange-soft);border-color:var(--orange);color:var(--orange);font-weight:700}
+.seg button.on-down{background:var(--teal-soft);border-color:var(--teal);color:var(--teal);font-weight:700}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btns button{min-height:40px;border-radius:6px;border:1px solid var(--line);background:#F6F9FC;
+  font-size:13.5px;cursor:pointer;color:var(--ink)}
+.btns button.primary{background:var(--orange);border-color:var(--orange);color:#fff;font-weight:700}
+.btns button.teal{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:700}
+.btns button:disabled{opacity:.38;cursor:not-allowed}
+.btns button.wide{grid-column:1 / span 2}
+.toggles{display:flex;flex-wrap:wrap;gap:12px;font-size:13.5px}
+.toggles label{display:flex;align-items:center;gap:6px;cursor:pointer;min-height:30px}
+.toggles input{accent-color:var(--blue)}
+.readout{background:#F6F9FC;border:1px solid var(--line);border-radius:6px;padding:10px 12px}
+.readout table{width:100%;border-collapse:collapse;font-size:13.5px}
+.readout td{padding:3px 2px;vertical-align:top}
+.readout td.k{color:var(--muted);white-space:nowrap}
+.readout td.v{text-align:right;font-variant-numeric:tabular-nums}
+.stage-tag{display:inline-block;font-size:12.5px;font-weight:700;padding:1px 9px;border-radius:10px}
+.s-cir1{background:var(--blue-soft);color:var(--blue)}
+.s-ell{background:var(--orange-soft);color:var(--orange)}
+.s-cir2{background:var(--teal-soft);color:var(--teal)}
+.notes{margin-top:14px;padding:14px 16px}
+.notes h2{font-size:15px;margin:0 0 10px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:860px){.cards{grid-template-columns:1fr}}
+.card{border:1px solid var(--line);border-radius:6px;padding:10px 12px;background:#FBFCFE}
+.card h3{font-size:13.5px;margin:0 0 6px;color:var(--blue)}
+.card p{margin:0;font-size:13.5px;color:var(--ink)}
+.formula{font-family:"Times New Roman",serif;font-style:italic}
+.note{font-size:12.5px;color:var(--muted);margin-top:6px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:var(--muted);padding:4px 4px 8px}
+.legend i{display:inline-block;width:18px;height:0;border-top:2.5px solid;vertical-align:middle;margin-right:5px}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>卫星变轨交互演示</h1>
+    <p><span class="badge">高考范围</span><span class="badge">万有引力与航天</span>调节轨道半径与转移比，观察点火前后圆轨道与椭圆转移轨道的速度、能量与周期变化；模型为瞬时切向点火、二体近似，不含火箭推进细节。</p>
+  </header>
+
+  <div class="layout">
+    <section class="stage-card">
+      <div class="legend">
+        <span><i style="color:var(--blue)"></i>初始圆轨道</span>
+        <span><i style="color:var(--orange)"></i>转移椭圆（加速上移）</span>
+        <span><i style="color:var(--teal)"></i>目标圆轨道 / 减速下降</span>
+        <span><i style="color:var(--red)"></i>中心天体</span>
+      </div>
+      <svg id="stage" viewBox="0 0 820 600" role="img" aria-label="卫星变轨示意图">
+        <g id="world"></g>
+      </svg>
+      <p class="note">橙色箭头为切向速度方向，长度随速度大小变化；扇形为单位时间扫过面积示意（开普勒第二定律）。</p>
+    </section>
+
+    <aside class="panel">
+      <div>
+        <p class="sec-title">转移方案参数</p>
+        <div class="seg" style="margin-bottom:10px">
+          <button id="dirUp" class="on-up" type="button">向上转移 · 加速点火</button>
+          <button id="dirDown" type="button">向下转移 · 减速点火</button>
+        </div>
+        <div class="row"><label>初始轨道半径 R</label><input id="rR" type="range" min="1.00" max="1.60" step="0.05" value="1.00"><span class="val" id="vR">1.00</span></div>
+        <div class="row"><label id="kLabel">转移比 k = r<sub>远</sub>/R</label><input id="rK" type="range" min="1.25" max="3.00" step="0.05" value="2.00"><span class="val" id="vK">2.00</span></div>
+        <div class="row"><label>动画速度</label><input id="rSpd" type="range" min="0.4" max="3" step="0.1" value="1"><span class="val" id="vSpd">1.0×</span></div>
+      </div>
+
+      <div>
+        <p class="sec-title">点火控制</p>
+        <div class="btns">
+          <button id="b1" class="primary" type="button">第一级点火</button>
+          <button id="b2" type="button" disabled>第二级点火</button>
+          <button id="bPlay" type="button">暂停</button>
+          <button id="bReset" type="button">重置</button>
+        </div>
+      </div>
+
+      <div>
+        <p class="sec-title">显示开关</p>
+        <div class="toggles">
+          <label><input type="checkbox" id="tVec" checked>速度矢量</label>
+          <label><input type="checkbox" id="tSector" checked>面积扇形</label>
+          <label><input type="checkbox" id="tRef" checked>目标圆预览</label>
+        </div>
+      </div>
+
+      <div class="readout">
+        <p class="sec-title" style="margin-bottom:6px">实时读数（归一化，速度以初始圆速度 v<sub>c1</sub> 为基准）</p>
+        <table>
+          <tr><td class="k">当前阶段</td><td class="v"><span id="stageName" class="stage-tag s-cir1">初始圆轨道</span></td></tr>
+          <tr><td class="k">当前半径 r</td><td class="v" id="dR">—</td></tr>
+          <tr><td class="k">当前速度 v / v<sub>c1</sub></td><td class="v" id="dV">—</td></tr>
+          <tr><td class="k">半长轴 a</td><td class="v" id="dA">—</td></tr>
+          <tr><td class="k">偏心率 e</td><td class="v" id="dE">—</td></tr>
+          <tr><td class="k">转移椭圆周期比 T/T<sub>c1</sub></td><td class="v" id="dT">—</td></tr>
+          <tr><td class="k">规划·第一级 Δv / v<sub>c1</sub></td><td class="v" id="dDv1">—</td></tr>
+          <tr><td class="k">规划·第二级 Δv / v<sub>c1</sub></td><td class="v" id="dDv2">—</td></tr>
+          <tr><td class="k">能量变化</td><td class="v" id="dEner">—</td></tr>
+        </table>
+      </div>
+    </aside>
+  </div>
+
+  <section class="notes">
+    <h2>高考考点（本演示对应结论）</h2>
+    <div class="cards">
+      <div class="card"><h3>① 圆周条件与变轨方向</h3>
+        <p>圆轨道满足 <span class="formula">GMm/r² = mv²/r</span>，即 <span class="formula">v = √(GM/r)</span>。点火后速度偏大则做离心运动（向外椭圆），偏小则做近心运动（向内椭圆）。</p></div>
+      <div class="card"><h3>② 点火瞬间不变量</h3>
+        <p>瞬时切向点火只改变速度大小；点火位置、所受万有引力与加速度 <span class="formula">a = GM/r²</span> 不变。同一位置两条轨道加速度相同、速度不同。</p></div>
+      <div class="card"><h3>③ 近快远慢（开普勒第二定律）</h3>
+        <p>椭圆上单位时间扫过相等面积：近地点速度最大、远地点最小。近地点椭圆速度大于相切圆速度，远地点椭圆速度小于相切圆速度。</p></div>
+      <div class="card"><h3>④ 能量与两次点火</h3>
+        <p>向上转移需两次加速：近地点、远地点各点火一次，每次加速机械能增大；向下转移对应减速，机械能减小。</p></div>
+      <div class="card"><h3>⑤ 周期定律 T² ∝ a³</h3>
+        <p>半长轴越大周期越长：转移椭圆周期介于低圆与高圆之间；高圆角速度更小、转得更慢。</p></div>
+      <div class="card"><h3>⑥ 环绕速度与发射速度区分</h3>
+        <p>第一宇宙速度是近地圆轨道的最大环绕速度、最小发射速度；轨道越高环绕速度越小，但发射所需能量越大，不要把“环绕慢”误读为“发射省能”。</p></div>
+    </div>
+    <p class="note">说明：图中半径、速度为相对比例演示，便于观察趋势；实际计算以中心天体 GM 与真实轨道半径为准。</p>
+  </section>
+</div>
+
+<script>
+/* ===== 状态与常量（二体归一化 μ=GM=1） ===== */
+const NS="http://www.w3.org/2000/svg";
+const S={dir:"up",state:"cir1",playing:true,speed:1,showVec:true,showSector:true,showRef:true,
+  R:1.0,k:2.0,phase:0,M:0,last:null,sector:[]};
+const $=id=>document.getElementById(id);
+const world=$("world");
+
+function geom(){
+  const up=S.dir==="up";
+  let rp,ra,peri; // peri: 近地点几何角
+  if(up){rp=S.R; ra=S.R*S.k; peri=0;}
+  else  {ra=S.R; rp=S.R/S.k; peri=Math.PI;}
+  const a=(rp+ra)/2, e=(ra-rp)/(ra+rp), p=a*(1-e*e);
+  const vc1=Math.sqrt(1/S.R);
+  const vp=Math.sqrt(2/rp-1/a), va=Math.sqrt(2/ra-1/a);
+  const vcR=Math.sqrt(1/rp), vcA=Math.sqrt(1/ra);
+  const n=Math.sqrt(1/a**3);
+  return {up,rp,ra,peri,a,e,p,vc1,vp,va,vcR,vcA,n,
+    dv1:up?(vp-vcR)/vc1:(va-vcA)/vc1,
+    dv2:up?(vcA-va)/vc1:(vcR-vp)/vc1,
+    tRatio:Math.pow(a/S.R,1.5)};
+}
+/* Kepler: M -> E */
+function solveE(M,e){let E=M;for(let i=0;i<6;i++){E=E-(E-e*Math.sin(E)-M)/(1-e*Math.cos(E));}return E;}
+function trueAnom(E,e){let v=2*Math.atan2(Math.sqrt(1+e)*Math.tan(E/2),Math.sqrt(1-e));if(v<0)v+=2*Math.PI;return v;}
+
+/* 屏幕映射 */
+function scaleFit(g){const maxR=Math.max(g.ra,S.R)*1.22;return Math.min(368/maxR,278/maxR);}
+function toXY(r,ang,g){const sc=scaleFit(g);return [410+r*sc*Math.cos(ang),300+r*sc*Math.sin(ang)];}
+
+function el(name,attrs,text){const n=document.createElementNS(NS,name);for(const k in attrs)n.setAttribute(k,attrs[k]);if(text!=null)n.textContent=text;return n;}
+function clearWorld(){while(world.firstChild)world.removeChild(world.firstChild);}
+
+function circlePath(r,g){const sc=scaleFit(g);let d="";for(let i=0;i<=120;i++){const a=i/120*2*Math.PI;const x=410+r*sc*Math.cos(a),y=300+r*sc*Math.sin(a);d+=(i?"L":"M")+x.toFixed(1)+" "+y.toFixed(1);}return d+"Z";}
+function ellipsePath(g){let d="";for(let i=0;i<=180;i++){const nu=i/180*2*Math.PI;const r=g.p/(1+g.e*Math.cos(nu));const ang=g.peri+nu;const [x,y]=toXY(r,ang,g);d+=(i?"L":"M")+x.toFixed(1)+" "+y.toFixed(1);}return d+"Z";}
+
+function drawOrbits(g){
+  // 初始圆（恒为半径 R）
+  world.appendChild(el("path",{d:circlePath(S.R,g),fill:"none",stroke:"#2563A8","stroke-width":1.8}));
+  // 目标圆预览
+  if(S.showRef){
+    const r2=g.up?g.ra:g.rp;
+    world.appendChild(el("path",{d:circlePath(r2,g),fill:"none",stroke:"#2F8F83","stroke-width":1.3,"stroke-dasharray":"6 5",opacity:.55}));
+  }
+  // 转移椭圆
+  if(S.state!=="cir1"){
+    world.appendChild(el("path",{d:ellipsePath(g),fill:"none",stroke:g.up?"#D96633":"#2F8F83","stroke-width":2}));
+  }
+  // 中心天体
+  world.appendChild(el("circle",{cx:410,cy:300,r:13,fill:"#C0492B"}));
+  world.appendChild(el("text",{x:410,y:332,"text-anchor":"middle",fill:"#5B6B7C","font-size":13},"O"));
+  // P / Q 标注
+  const [px,py]=toXY(g.rp,g.peri,g),[qx,qy]=toXY(g.ra,g.peri+Math.PI,g);
+  world.appendChild(el("text",{x:px,y:py-13,"text-anchor":"middle",fill:"#D96633","font-size":13,"font-weight":700,stroke:"#FFFFFF","stroke-width":3,"paint-order":"stroke"},"P"));
+  world.appendChild(el("text",{x:qx,y:qy+20,"text-anchor":"middle",fill:"#2F8F83","font-size":13,"font-weight":700,stroke:"#FFFFFF","stroke-width":3,"paint-order":"stroke"},"Q"));
+}
+
+function sectorPath(g){
+  if(S.sector.length<2)return null;
+  let d="M410 300 L"+S.sector[0][0].toFixed(1)+" "+S.sector[0][1].toFixed(1);
+  for(const p of S.sector)d+=" L"+p[0].toFixed(1)+" "+p[1].toFixed(1);
+  return d+" Z";
+}
+
+function update(dt,g){
+  const vc1=g.vc1;
+  if(S.state==="cir1"){
+    S.phase+=Math.sqrt(1/S.R**3)*dt*S.speed;
+    const ang=S.phase;const r=S.R;const[x,y]=toXY(r,ang,g);
+    S.last={x,y,r,v:g.vc1,ang};
+  }else if(S.state==="ell"){
+    S.M+=g.n*dt*S.speed;const E=solveE(S.M,g.e);const nu=trueAnom(E,g.e);
+    const r=g.p/(1+g.e*Math.cos(nu));const ang=g.peri+nu;const[x,y]=toXY(r,ang,g);
+    const v=Math.sqrt(2/r-1/g.a);
+    S.last={x,y,r,v,ang};
+  }else{ // cir2
+    const r=g.up?g.ra:g.rp, vc2=g.up?g.vcA:g.vcR;
+    S.phase+=Math.sqrt(1/r**3)*dt*S.speed;
+    const ang=S.phase;const[x,y]=toXY(r,ang,g);
+    S.last={x,y,r,v:vc2,ang};
+  }
+  if(S.showSector&&S.state==="ell"){S.sector.push([S.last.x,S.last.y]);if(S.sector.length>26)S.sector.shift();}
+  else S.sector=[];
+}
+
+function render(g){
+  clearWorld();drawOrbits(g);
+  if(S.showSector&&S.state==="ell"){const d=sectorPath(g);if(d)world.appendChild(el("path",{d,fill:g.up?"#D96633":"#2F8F83",opacity:.12}));}
+  const L=S.last;if(!L)return;
+  // 卫星
+  world.appendChild(el("circle",{cx:L.x,cy:L.y,r:7,fill:"#1E2835",stroke:"#fff","stroke-width":2}));
+  if(S.showVec){
+    // 切向方向：垂直径向（圆）或用速度方向；统一用垂直径向近似切向并按速度缩放
+    const sc=scaleFit(g);
+    const tx=-Math.sin(L.ang),ty=Math.cos(L.ang);
+    const len=Math.min(46,14+L.v*26);
+    world.appendChild(el("line",{x1:L.x,y1:L.y,x2:L.x+tx*len,y2:L.y+ty*len,stroke:g.up?"#D96633":"#2F8F83","stroke-width":2.4}));
+    world.appendChild(el("circle",{cx:L.x+tx*len,cy:L.y+ty*len,r:2.6,fill:g.up?"#D96633":"#2F8F83"}));
+  }
+}
+
+function readout(g){
+  const L=S.last||{};
+  $("stageName").textContent=S.state==="cir1"?"初始圆轨道":S.state==="ell"?"转移椭圆":"目标圆轨道";
+  $("stageName").className="stage-tag "+(S.state==="cir1"?"s-cir1":S.state==="ell"?"s-ell":"s-cir2");
+  $("dR").textContent=L.r?L.r.toFixed(3):"—";
+  $("dV").textContent=L.v?(L.v/g.vc1).toFixed(3):"—";
+  const curA=S.state==="ell"?g.a:(S.state==="cir2"?(g.up?g.ra:g.rp):S.R);
+  const curE=S.state==="ell"?g.e:0;
+  const curT=Math.pow(curA/S.R,1.5);
+  $("dA").textContent=curA.toFixed(3);
+  $("dE").textContent=curE.toFixed(3);
+  $("dT").textContent=curT.toFixed(3);
+  $("dDv1").textContent=(g.dv1>=0?"+":"−")+Math.abs(g.dv1).toFixed(3);
+  $("dDv2").textContent=(g.dv2>=0?"+":"−")+Math.abs(g.dv2).toFixed(3);
+  $("dEner").textContent=S.dir==="up"?"加速 → 机械能增大":"减速 → 机械能减小";
+  $("b2").disabled=S.state!=="ell";
+  $("b1").disabled=S.state!=="cir1";
+}
+
+let lastT=performance.now();
+function loop(t){
+  const dt=Math.min(0.05,(t-lastT)/1000);lastT=t;
+  const g=geom();
+  if(S.playing)update(dt,g);
+  render(g);readout(g);
+  requestAnimationFrame(loop);
+}
+
+/* ===== 交互 ===== */
+function resetAll(){S.state="cir1";S.M=0;S.phase=0;S.sector=[];S.last=null;}
+$("dirUp").onclick=()=>{S.dir="up";$("dirUp").className="on-up";$("dirDown").className="";$("kLabel").innerHTML='转移比 k = r<sub>远</sub>/R';resetAll();};
+$("dirDown").onclick=()=>{S.dir="down";$("dirDown").className="on-down";$("dirUp").className="";$("kLabel").innerHTML='转移比 k = R/r<sub>近</sub>';resetAll();};
+$("rR").oninput=e=>{S.R=parseFloat(e.target.value);$("vR").textContent=S.R.toFixed(2);resetAll();};
+$("rK").oninput=e=>{S.k=parseFloat(e.target.value);$("vK").textContent=S.k.toFixed(2);resetAll();};
+$("rSpd").oninput=e=>{S.speed=parseFloat(e.target.value);$("vSpd").textContent=S.speed.toFixed(1)+"×";};
+$("tVec").onchange=e=>S.showVec=e.target.checked;
+$("tSector").onchange=e=>S.showSector=e.target.checked;
+$("tRef").onchange=e=>S.showRef=e.target.checked;
+$("bPlay").onclick=()=>{S.playing=!S.playing;$("bPlay").textContent=S.playing?"暂停":"播放";};
+$("bReset").onclick=resetAll;
+$("b1").onclick=()=>{if(S.state!=="cir1")return;const g=geom();S.state="ell";S.M=g.up?0:Math.PI;S.sector=[];};
+$("b2").onclick=()=>{if(S.state!=="ell")return;S.state="cir2";S.phase=Math.PI;S.sector=[];};
+
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
