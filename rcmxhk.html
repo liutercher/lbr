@@ -1,0 +1,1810 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>滑块—圆弧小车 · 人船模型动态演示</title>
+<style>
+/* ============================================================
+   配色与基础排版：暖白纸面 + 深蓝小车 + 橙红滑块 + 绿色位移
+   ============================================================ */
+:root{
+  --ink:#17243a;
+  --ink-2:#2b3d55;
+  --muted:#66748a;
+  --muted-2:#8b96a8;
+  --line:#dfe5ed;
+  --paper:#fbfaf6;
+  --blue:#275b8a;
+  --blue-2:#3f739f;
+  --blue-soft:#eaf2f9;
+  --accent:#e8552d;
+  --accent-2:#c9401f;
+  --accent-soft:#fff2ec;
+  --green:#137a5d;
+  --green-soft:#ecf8f2;
+  --cm:#c33f49;
+  --teal:#1b7a72;
+  --shadow:0 16px 40px rgba(25,40,66,.08);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  min-height:100vh;
+  color:var(--ink);
+  font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB","Noto Sans SC",system-ui,-apple-system,sans-serif;
+  line-height:1.65;
+  -webkit-font-smoothing:antialiased;
+  background:
+    radial-gradient(1200px 620px at 5% -12%,rgba(54,96,142,.12),transparent 62%),
+    radial-gradient(900px 520px at 103% 1%,rgba(232,85,45,.06),transparent 58%),
+    #f0f3f6;
+}
+body::before{
+  content:"";
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  opacity:.22;
+  background-image:
+    linear-gradient(rgba(40,64,96,.05) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(40,64,96,.05) 1px,transparent 1px);
+  background-size:42px 42px;
+  mask-image:linear-gradient(to bottom,black,transparent 68%);
+}
+.page{max-width:1340px;margin:0 auto;padding:26px 28px 42px;position:relative}
+
+/* ================= 页头 ================= */
+.hero{
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  gap:28px;
+  flex-wrap:wrap;
+  margin:4px 0 20px;
+}
+.hero-main{max-width:860px}
+.kicker{
+  font-size:11.5px;
+  letter-spacing:.18em;
+  color:#71829a;
+  font-weight:800;
+}
+h1{
+  font-family:"Songti SC","Noto Serif SC","Source Han Serif SC",serif;
+  font-size:clamp(27px,3.35vw,40px);
+  line-height:1.25;
+  letter-spacing:.015em;
+  margin:8px 0 9px;
+  font-weight:800;
+}
+h1 em{font-style:normal;color:var(--accent)}
+.sub{
+  margin:0;
+  max-width:825px;
+  color:#59677d;
+  font-size:14.5px;
+  line-height:1.82;
+}
+.sub strong{color:var(--ink);font-weight:700}
+.hero-plaque{
+  flex:none;
+  min-width:226px;
+  padding:14px 18px 13px;
+  border:1px solid #e5e0d4;
+  border-left:3px solid var(--accent);
+  border-radius:14px;
+  background:rgba(255,253,247,.75);
+  box-shadow:0 8px 24px rgba(25,40,66,.045);
+}
+.plaque-kicker{
+  display:block;
+  font-size:10.5px;
+  letter-spacing:.14em;
+  color:#8b796a;
+  font-weight:700;
+  margin-bottom:3px;
+}
+.plaque-value{
+  font-family:"Cambria Math","Times New Roman",serif;
+  font-size:26px;
+  font-weight:700;
+  color:var(--ink);
+  line-height:1.25;
+}
+.plaque-sub{font-size:11.8px;color:var(--muted);margin-top:3px;display:block}
+.plaque-sub b{color:var(--accent);font-weight:800;font-variant-numeric:tabular-nums}
+
+/* ================= 主布局 ================= */
+.shell{
+  display:grid;
+  grid-template-columns:minmax(0,1.62fr) minmax(340px,.82fr);
+  grid-template-areas:
+    "stage side"
+    "result result";
+  gap:18px;
+  align-items:start;
+}
+.stage-card{grid-area:stage}
+.side{grid-area:side}
+.result-wide{grid-area:result}
+
+/* ================= 舞台卡片 ================= */
+.stage-card{
+  background:rgba(255,255,255,.9);
+  border:1px solid rgba(217,224,233,.92);
+  border-radius:22px;
+  box-shadow:var(--shadow);
+  padding:14px 14px 12px;
+  overflow:hidden;
+}
+.stage-head{
+  display:flex;
+  align-items:center;
+  gap:14px;
+  flex-wrap:wrap;
+  padding:3px 4px 11px;
+}
+.stage-title{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  font-size:13px;
+  font-weight:800;
+  color:#2c3d55;
+  letter-spacing:.02em;
+}
+.live-dot{
+  width:7px;height:7px;border-radius:50%;
+  background:var(--accent);
+  box-shadow:0 0 0 4px rgba(232,85,45,.10);
+  flex:none;
+}
+.stage-sub{
+  font-size:11.5px;
+  font-weight:600;
+  color:var(--muted-2);
+  letter-spacing:.03em;
+}
+.legend{
+  margin-left:auto;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  flex-wrap:wrap;
+  font-size:11.5px;
+  color:#68758a;
+}
+.legend .item{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:2px;display:inline-block}
+.dot.slider{background:var(--accent)}
+.dot.cart{background:var(--blue)}
+.legend-green{width:16px;height:0;border-top:2px solid var(--green);display:inline-block}
+.legend-cm{width:16px;height:0;border-top:1.5px dashed var(--cm);display:inline-block}
+
+/* ================= SVG 画布 ================= */
+.scene-wrap{
+  position:relative;
+  border-radius:16px;
+  overflow:hidden;
+  border:1px solid #e9e4d9;
+  background:var(--paper);
+}
+#scene{
+  display:block;
+  width:100%;
+  height:auto;
+  background:var(--paper);
+}
+.scene-caption{
+  display:flex;
+  align-items:center;
+  gap:13px;
+  flex-wrap:wrap;
+  min-height:25px;
+  padding:7px 6px 0;
+  font-size:11px;
+  color:#8a95a6;
+}
+.scene-caption span{display:inline-flex;align-items:center;gap:5px}
+.scene-caption .sep{
+  width:1px;height:12px;background:#dfe5ed;padding:0;display:inline-block
+}
+.scene-caption .swipe-hint{display:none;color:var(--accent);font-weight:600}
+
+/* ================= 播放控制 ================= */
+.transport{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  flex-wrap:wrap;
+  margin-top:11px;
+  padding:9px 3px 1px;
+  border-top:1px solid #eef1f5;
+}
+.btn{
+  appearance:none;
+  border:1px solid #d7dfe9;
+  background:#f7f9fc;
+  color:var(--ink-2);
+  min-height:40px;
+  padding:0 16px;
+  border-radius:11px;
+  font-family:inherit;
+  font-size:13.5px;
+  font-weight:700;
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  transition:transform .16s ease,background .16s ease,box-shadow .16s ease,border-color .16s ease;
+}
+.btn:hover{transform:translateY(-1px);background:#fff;border-color:#cbd6e3}
+.btn:active{transform:translateY(0)}
+.btn:focus-visible{outline:2px solid rgba(232,85,45,.35);outline-offset:2px}
+.btn-play{
+  min-width:106px;
+  border-color:var(--accent);
+  background:var(--accent);
+  color:#fff;
+  box-shadow:0 8px 18px rgba(232,85,45,.23);
+}
+.btn-play:hover{background:#f06843;border-color:#f06843}
+.btn-play.is-playing{
+  background:#243c5b;
+  border-color:#243c5b;
+  box-shadow:0 8px 18px rgba(28,48,76,.20);
+}
+.btn-icon{
+  font-size:12px;
+  line-height:1;
+  width:14px;
+  text-align:center;
+}
+.btn-ghost{font-weight:600;min-width:82px;color:#57657b}
+.progress-chip{
+  display:inline-flex;
+  align-items:baseline;
+  gap:5px;
+  min-height:34px;
+  padding:0 12px;
+  border-radius:10px;
+  background:#f2f5f9;
+  border:1px solid #e3e9f1;
+  font-size:11.5px;
+  color:#7b8799;
+}
+.progress-chip b{
+  font-variant-numeric:tabular-nums;
+  color:#2b3d55;
+  font-size:13px;
+}
+.mass-box{
+  margin-left:auto;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  min-height:38px;
+  padding:0 3px;
+}
+.mass-box label{
+  font-size:11.5px;
+  color:#68758a;
+  font-weight:600;
+  white-space:nowrap;
+}
+.mass-box output{
+  min-width:52px;
+  text-align:right;
+  font-size:12.5px;
+  font-weight:800;
+  font-variant-numeric:tabular-nums;
+  color:var(--accent);
+  white-space:nowrap;
+}
+.mass-box input[type=range]{
+  --fill:33%;
+  width:118px;
+  height:22px;
+  margin:0;
+  appearance:none;
+  -webkit-appearance:none;
+  background:transparent;
+  cursor:pointer;
+}
+.mass-box input[type=range]::-webkit-slider-runnable-track{
+  height:5px;
+  border-radius:99px;
+  background:linear-gradient(90deg,var(--accent) 0 var(--fill),#dce3ec var(--fill) 100%);
+}
+.mass-box input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;
+  width:15px;height:15px;
+  border-radius:50%;
+  background:var(--accent);
+  border:2px solid #fff;
+  box-shadow:0 2px 6px rgba(232,85,45,.32);
+  margin-top:-5px;
+}
+.mass-box input[type=range]::-moz-range-track{
+  height:5px;border-radius:99px;background:#dce3ec;
+}
+.mass-box input[type=range]::-moz-range-progress{
+  height:5px;border-radius:99px;background:var(--accent);
+}
+.mass-box input[type=range]::-moz-range-thumb{
+  width:13px;height:13px;border-radius:50%;
+  background:var(--accent);border:2px solid #fff;
+}
+.mass-box input[type=range]:focus-visible{outline:2px solid rgba(232,85,45,.28);outline-offset:3px;border-radius:8px}
+
+/* ================= 右侧信息栏 ================= */
+.side{display:flex;flex-direction:column;gap:14px}
+.card{
+  background:rgba(255,255,255,.92);
+  border:1px solid rgba(218,225,235,.95);
+  border-radius:18px;
+  box-shadow:0 12px 30px rgba(25,40,66,.055);
+  padding:17px 18px 16px;
+}
+.card-eyebrow{
+  font-size:10.5px;
+  letter-spacing:.14em;
+  color:#8190a5;
+  font-weight:800;
+  margin-bottom:6px;
+}
+.card-title{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  font-size:14px;
+  font-weight:800;
+  color:#2b3d55;
+  margin-bottom:12px;
+}
+.eq-main{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  padding:8px 2px 7px;
+  color:var(--ink);
+  font-family:"Cambria Math","Times New Roman",serif;
+  font-size:clamp(23px,2.4vw,29px);
+  font-weight:700;
+  letter-spacing:.01em;
+  white-space:nowrap;
+}
+.eq-main .eq-sign{color:var(--muted-2);font-weight:400;font-size:.86em}
+.eq-main sub{font-size:.6em;vertical-align:-.2em;font-weight:700}
+.eq-directions{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  flex-wrap:wrap;
+  font-size:11px;
+  color:var(--muted);
+  margin:0 0 8px;
+}
+.dir-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  padding:3px 8px;
+  border-radius:99px;
+  font-weight:700;
+  font-size:10.8px;
+}
+.dir-pill.slider{color:var(--accent);background:var(--accent-soft)}
+.dir-pill.cart{color:var(--blue);background:#edf4fa}
+.velocity-pill{
+  color:#45645a;background:#edf6f1;border:1px solid #d9ebe3;
+  padding:3px 8px;border-radius:99px;font-weight:700;font-size:10.8px;
+}
+.velocity-pill b{color:var(--green);font-variant-numeric:tabular-nums}
+.eq-note{text-align:center;color:#7c8799;font-size:11.3px;line-height:1.6}
+
+.law-divider{
+  height:1px;
+  background:#e9edf2;
+  margin:12px 0 10px;
+}
+.rule-label{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  font-size:10.5px;color:#8a96a7;font-weight:700;letter-spacing:.04em;margin-bottom:4px;
+}
+.rule-label span:last-child{font-weight:500;letter-spacing:0;color:#a0aab8}
+.formula-line{
+  display:flex;align-items:center;justify-content:center;
+  gap:4px;min-height:27px;
+  font-family:"Cambria Math","Times New Roman",serif;
+  font-size:16px;color:#334861;
+  white-space:nowrap;
+}
+.formula-line + .formula-line{margin-top:2px}
+.formula-line sub{font-size:.65em;vertical-align:-.2em}
+.frac{
+  display:inline-flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  vertical-align:middle;
+  line-height:1.02;
+  margin:0 .18em;
+  font-size:.83em;
+}
+.frac > span:first-child{
+  border-bottom:1px solid currentColor;
+  padding:0 .18em .08em;
+}
+.frac > span:last-child{padding:.08em .18em 0}
+.params{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:7px;
+  border-top:1px dashed #e5e9ef;
+  margin-top:11px;
+  padding-top:10px;
+}
+.param{
+  min-width:0;
+  padding:7px 9px;
+  border-radius:10px;
+  background:#f7f9fc;
+  border:1px solid #edf1f6;
+}
+.param span{
+  display:block;
+  font-size:10.3px;
+  color:#8490a2;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.param b{
+  display:block;
+  margin-top:1px;
+  font-size:12.2px;
+  color:#273950;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.energy-note{
+  display:block;
+  margin-top:10px;
+  padding:7px 9px;
+  border-radius:9px;
+  background:#f8fafc;
+  border:1px solid #ebeff4;
+  font-size:10.7px;
+  color:#738094;
+  text-align:center;
+}
+.energy-note b{color:#53677c;font-weight:700}
+.energy-note .e-form{
+  font-family:"Cambria Math","Times New Roman",serif;
+  color:#3e5369;
+  white-space:nowrap;
+}
+
+/* ---- 实时面板 ---- */
+.live-card{transition:box-shadow .3s ease,border-color .3s ease}
+.live-card.is-done{
+  border-color:#efc1b1;
+  box-shadow:0 14px 34px rgba(232,85,45,.11);
+}
+.status-pill{
+  flex:none;
+  font-size:10.8px;
+  font-weight:700;
+  letter-spacing:.02em;
+  padding:4px 9px;
+  border-radius:99px;
+  color:#738195;
+  background:#f0f3f7;
+  border:1px solid #e4e9f0;
+  transition:.2s ease;
+  white-space:nowrap;
+}
+.status-pill.active{color:var(--accent);background:var(--accent-soft);border-color:#f6d1c4}
+.status-pill.flash{color:#fff;background:var(--accent);border-color:var(--accent);box-shadow:0 4px 10px rgba(232,85,45,.2)}
+.status-pill.done{color:var(--green);background:var(--green-soft);border-color:#cceade}
+
+.metric-pair{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+}
+.metric{
+  min-width:0;
+  padding:9px 10px 8px;
+  border-radius:11px;
+  background:#f8fafc;
+  border:1px solid #e9edf3;
+}
+.metric-name{
+  display:flex;
+  align-items:center;
+  gap:5px;
+  font-size:11.2px;
+  font-weight:700;
+  color:#405068;
+}
+.metric-name small{font-size:10px;color:#95a0b0;font-weight:500}
+.metric-value{
+  margin-top:2px;
+  font-size:22px;
+  line-height:1.15;
+  font-weight:800;
+  font-variant-numeric:tabular-nums;
+  letter-spacing:-.02em;
+  color:var(--ink);
+}
+.metric-value small{font-size:11px;font-weight:600;color:#8b98a9;letter-spacing:0}
+.metric-value.slider{color:var(--accent)}
+.metric-value.cart{color:var(--blue)}
+
+.alloc-block{
+  margin-top:14px;
+  padding-top:12px;
+  border-top:1px dashed #e4e9ef;
+}
+.alloc-top{
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:8px;
+  font-size:11.2px;
+  color:#758196;
+}
+.alloc-top b{
+  color:#273950;
+  font-size:13px;
+  font-variant-numeric:tabular-nums;
+  font-weight:800;
+}
+.alloc-track{
+  display:flex;
+  height:13px;
+  margin-top:7px;
+  border-radius:99px;
+  overflow:hidden;
+  background:#eef1f5;
+  position:relative;
+}
+.alloc-slider,.alloc-cart{
+  height:100%;
+  width:0%;
+  transition:width .08s linear;
+}
+.alloc-slider{background:linear-gradient(90deg,#f5a083,var(--accent))}
+.alloc-cart{background:linear-gradient(90deg,#82a7c8,var(--blue))}
+.alloc-track::after{
+  content:"";
+  position:absolute;
+  top:0;bottom:0;right:0;
+  width:1px;
+  background:rgba(255,255,255,.7);
+}
+.alloc-caption{
+  display:flex;
+  justify-content:space-between;
+  gap:8px;
+  margin-top:4px;
+  font-size:10px;
+  color:#98a3b3;
+}
+.alloc-caption .share{
+  color:#7e8b9d;
+  font-variant-numeric:tabular-nums;
+}
+.verify{
+  display:flex;
+  align-items:flex-start;
+  gap:8px;
+  margin-top:11px;
+  padding:8px 10px;
+  border-radius:9px;
+  background:#f4f7fa;
+  border:1px solid #e8edf3;
+  font-size:11px;
+  color:#68758a;
+  transition:.25s ease;
+}
+.verify .verify-mark{
+  width:18px;height:18px;
+  border-radius:50%;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  font-size:11px;
+  font-weight:800;
+  flex:none;
+  background:#e3e9f1;
+  color:#7b8799;
+  transition:.25s ease;
+  margin-top:1px;
+}
+.verify b{display:block;color:#3d5067;font-size:11.5px;font-weight:700}
+.verify span.nums{display:block;margin-top:1px;font-variant-numeric:tabular-nums;color:#768396}
+.verify.is-done{
+  background:#edf8f3;
+  border-color:#cceade;
+  color:#286a55;
+}
+.verify.is-done .verify-mark{background:var(--green);color:#fff}
+.verify.is-done b,.verify.is-done span.nums{color:#286a55}
+.vel-line{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  margin-top:9px;
+  padding-top:9px;
+  border-top:1px dashed #e5e9ef;
+  font-size:10.8px;
+  color:#7a8799;
+}
+.vel-line b{
+  color:var(--green);
+  font-variant-numeric:tabular-nums;
+  font-size:11.5px;
+  font-weight:800;
+}
+
+/* ---- 位移分配结果 ---- */
+.result-card{transition:border-color .3s ease}
+.result-card.is-done{border-color:#efc1b1}
+.result-wide{
+  display:grid;
+  grid-template-columns:minmax(230px,.7fr) minmax(0,2fr);
+  gap:24px;
+  align-items:center;
+  padding:20px 22px 18px;
+}
+.result-intro .card-eyebrow{margin-bottom:4px}
+.result-title{
+  font-family:"Songti SC","Noto Serif SC","Source Han Serif SC",serif;
+  font-size:clamp(20px,2vw,26px);
+  line-height:1.3;
+  letter-spacing:.015em;
+  color:#24364e;
+  margin:0 0 7px;
+}
+.result-intro .result-lead{
+  margin:0;
+  max-width:315px;
+  font-size:11.8px;
+  line-height:1.72;
+  color:#6e7b8e;
+}
+.result-intro .result-lead + .result-lead{margin-top:5px;color:#8b96a6;font-size:10.7px}
+.result-body{
+  display:grid;
+  grid-template-columns:minmax(0,1.55fr) minmax(235px,.85fr);
+  gap:18px;
+  align-items:stretch;
+  min-width:0;
+}
+.result-wide .result-grid{gap:12px}
+.result-wide .result-item{padding:12px 14px 11px}
+.result-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:9px;
+}
+.result-item{
+  min-width:0;
+  padding:11px 10px 10px;
+  border-radius:12px;
+  background:#f8fafc;
+  border:1px solid #e9edf3;
+  transition:border-color .25s ease,background .25s ease,box-shadow .25s ease;
+}
+.result-label{
+  display:flex;
+  align-items:center;
+  gap:5px;
+  font-size:10.5px;
+  color:#798699;
+  font-weight:600;
+}
+.result-label i{width:6px;height:6px;border-radius:1px;display:inline-block}
+.result-label i.slider{background:var(--accent)}
+.result-label i.cart{background:var(--blue)}
+.result-math{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:40px;
+  margin:6px 0 3px;
+  font-family:"Cambria Math","Times New Roman",serif;
+  font-size:15.5px;
+  color:#34465e;
+  flex-wrap:wrap;
+}
+.result-calc{
+  text-align:center;
+  font-size:10.5px;
+  color:#8d98a8;
+  font-variant-numeric:tabular-nums;
+}
+.result-value{
+  margin-top:5px;
+  text-align:center;
+  font-size:clamp(20px,2.15vw,27px);
+  font-weight:800;
+  line-height:1.2;
+  letter-spacing:-.02em;
+  font-variant-numeric:tabular-nums;
+  color:#2e425b;
+}
+.result-item.slider .result-value{color:var(--accent)}
+.result-item.cart .result-value{color:var(--blue)}
+.result-card.is-done .result-item{
+  background:#fff9f5;
+  border-color:#f2c7b8;
+  box-shadow:0 6px 16px rgba(232,85,45,.07);
+}
+.result-card.is-done .result-value{animation:valuePop .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes valuePop{
+  0%{transform:scale(.93);opacity:.72}
+  60%{transform:scale(1.06)}
+  100%{transform:scale(1);opacity:1}
+}
+.verdict{
+  display:flex;
+  gap:8px;
+  align-items:center;
+  margin-top:12px;
+  padding:10px 11px;
+  border-left:3px solid #cfd8e3;
+  border-radius:0 9px 9px 0;
+  background:#f7f9fc;
+  color:#657185;
+  font-size:11.5px;
+  line-height:1.65;
+  transition:.25s ease;
+  height:100%;
+}
+.result-wide .verdict{margin-top:0;font-size:12px}
+.verdict .v-icon{font-weight:800;color:#93a0b2;flex:none}
+.verdict b{display:block;color:#3d5067;font-size:11.5px}
+.verdict span{display:block;margin-top:1px}
+.result-card.is-done .verdict{
+  border-left-color:var(--accent);
+  background:#fff6f1;
+  color:#735143;
+}
+.result-card.is-done .verdict .v-icon{color:var(--accent)}
+.result-card.is-done .verdict b{color:#8b432c}
+
+/* ================= 页脚 ================= */
+.foot{
+  margin-top:20px;
+  padding-top:13px;
+  border-top:1px solid rgba(207,216,228,.7);
+  display:flex;
+  justify-content:space-between;
+  gap:16px;
+  flex-wrap:wrap;
+  font-size:11px;
+  color:#97a2b2;
+}
+.foot b{color:#788598;font-weight:600}
+
+/* ================= SVG 内部样式 ================= */
+#scene text{
+  font-family:"Microsoft YaHei","PingFang SC","Noto Sans SC",sans-serif;
+}
+.halo{
+  paint-order:stroke;
+  stroke:var(--paper);
+  stroke-width:3px;
+  stroke-linejoin:round;
+}
+.scene-label{
+  font-size:10.8px;
+  font-weight:700;
+  letter-spacing:.02em;
+}
+.ref-guide{
+  stroke:#9eabbc;
+  stroke-width:1;
+  stroke-dasharray:4 8;
+  opacity:.44;
+}
+.cm-guide{
+  stroke:var(--cm);
+  stroke-width:1.5;
+  stroke-dasharray:7 7;
+  opacity:.66;
+}
+.cm-label{fill:var(--cm)}
+.final-guide{
+  stroke:var(--accent);
+  stroke-width:1.3;
+  stroke-dasharray:5 7;
+  opacity:0;
+  transition:opacity .3s ease;
+}
+.final-label{opacity:0;transition:opacity .3s ease;fill:var(--accent)}
+.relative-line{stroke:var(--teal);stroke-width:2.1}
+.relative-head{fill:var(--teal)}
+.relative-label{fill:var(--teal)}
+.relative-tick{stroke:var(--teal);stroke-width:1.3}
+.cart-body{
+  fill:url(#cartFill);
+  stroke:var(--blue);
+  stroke-width:2.3;
+  filter:url(#cartShadow);
+}
+.cart-inner-line{stroke:#ffffff;stroke-width:2;opacity:.55}
+.arc-gloss{
+  stroke:#ffffff;
+  stroke-width:4;
+  opacity:.34;
+}
+.cart-mass{
+  fill:#3e6082;
+  font-size:12.5px;
+  font-weight:700;
+  letter-spacing:.02em;
+}
+.point-label{
+  fill:#274b70;
+  font-size:16px;
+  font-weight:800;
+  font-style:italic;
+}
+.radius-line{
+  stroke:#617a94;
+  stroke-width:1.1;
+  stroke-dasharray:5 5;
+  opacity:.7;
+}
+.radius-label{
+  fill:#4e6883;
+  font-size:12.5px;
+  font-weight:700;
+}
+.o-label{
+  fill:#4e6883;
+  font-size:15px;
+  font-weight:800;
+  font-style:italic;
+}
+.len-line{stroke:#5f7186;stroke-width:1.4}
+.len-head{fill:#5f7186}
+.len-label{
+  fill:#3f536a;
+  font-size:11.5px;
+  font-weight:700;
+  font-variant-numeric:tabular-nums;
+}
+.wheel-rim{fill:#f9fbfd;stroke:var(--blue);stroke-width:2.1}
+.wheel-hub{fill:var(--blue);opacity:.78}
+.wheel-spoke{stroke:var(--blue);stroke-width:1.4;opacity:.55}
+.ground-line{stroke:#45515f;stroke-width:2.2}
+.ground-hatch{stroke:#788696;stroke-width:1.1;opacity:.65}
+.slider-block{
+  fill:url(#sliderFill);
+  stroke:var(--accent-2);
+  stroke-width:2.2;
+  filter:url(#sliderShadow);
+}
+.slider-label{
+  fill:#fffaf7;
+  font-size:11.5px;
+  font-weight:800;
+  letter-spacing:.02em;
+  pointer-events:none;
+}
+.slider-contact{fill:#fff5ef;opacity:.85}
+.b-point{fill:var(--blue)}
+.c-point{fill:var(--blue)}
+.b-pulse{
+  fill:none;
+  stroke:var(--accent);
+  stroke-width:2;
+  opacity:0;
+  transform-box:fill-box;
+  transform-origin:center;
+}
+.b-pulse.is-active{animation:bPulse .95s ease-out}
+@keyframes bPulse{
+  0%{transform:scale(.65);opacity:.95}
+  65%{transform:scale(1.65);opacity:.35}
+  100%{transform:scale(2.35);opacity:0}
+}
+.c-pulse{
+  fill:none;
+  stroke:var(--accent);
+  stroke-width:1.8;
+  opacity:0;
+}
+.dim-line{stroke-width:2.1}
+.dim-head{fill:var(--green)}
+.dim-text{
+  fill:var(--green);
+  font-size:12.8px;
+  font-weight:800;
+  font-variant-numeric:tabular-nums;
+}
+.dim-tick{stroke:var(--green);stroke-width:1.4;opacity:.7}
+.dim-dot{fill:var(--paper);stroke:var(--green);stroke-width:1.6}
+.dim-arrow-part{transition:opacity .12s linear}
+#scene.is-done .disp-dim .dim-line,
+#scene.is-done .disp-dim .dim-tick{stroke:var(--accent)}
+#scene.is-done .disp-dim .dim-head{fill:var(--accent)}
+#scene.is-done .disp-dim .dim-text{fill:var(--accent)}
+#scene.is-done .disp-dim .dim-dot{stroke:var(--accent)}
+#scene.is-done .final-guide{opacity:.9}
+#scene.is-done .final-label{opacity:1}
+#scene.is-done .c-point{fill:var(--accent)}
+#scene.is-done .c-pulse{animation:cPulse 1.8s ease-in-out infinite}
+#scene.is-done .slider-block{filter:url(#sliderShadowDone)}
+@keyframes cPulse{
+  0%,100%{opacity:.18;transform:scale(1)}
+  50%{opacity:.6;transform:scale(1.35)}
+}
+.c-pulse{transform-box:fill-box;transform-origin:center}
+.complete-note{opacity:0;transition:opacity .3s ease}
+#scene.is-done .complete-note{opacity:1}
+
+/* ================= 小屏适配 ================= */
+@media(max-width:1050px){
+  .page{padding:22px 18px 34px}
+  .hero{gap:16px}
+  .hero-plaque{min-width:0;width:100%;max-width:380px}
+  .shell{
+    grid-template-columns:1fr;
+    grid-template-areas:
+      "stage"
+      "side"
+      "result";
+  }
+  .stage-card{padding:11px 10px 10px}
+  .result-wide{grid-template-columns:1fr;gap:14px}
+  .result-body{grid-template-columns:1fr;gap:12px}
+  .result-intro .result-lead{max-width:none}
+  .result-wide .verdict{margin-top:0}
+}
+@media(max-width:720px){
+  .page{padding:18px 12px 30px}
+  h1{font-size:clamp(25px,7vw,32px)}
+  .sub{font-size:13px}
+  .legend{width:100%;margin-left:0;gap:10px}
+  .scene-wrap{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
+  #scene{min-width:760px}
+  .scene-caption .swipe-hint{display:inline-flex}
+  .transport{gap:8px}
+  .btn-play{flex:1;min-width:94px}
+  .btn-ghost{min-width:76px}
+  .progress-chip{order:2}
+  .mass-box{
+    order:3;width:100%;margin-left:0;
+    justify-content:flex-end;
+    border-top:1px dashed #e7ecf2;
+    padding-top:9px;
+  }
+  .mass-box input[type=range]{flex:1;width:auto;max-width:180px}
+  .result-grid{grid-template-columns:1fr}
+  .result-wide{padding:16px}
+  .result-intro .result-lead{max-width:none}
+  .params{grid-template-columns:1fr 1fr}
+  .metric-pair{grid-template-columns:1fr 1fr}
+  .foot{flex-direction:column;gap:6px}
+}
+@media(max-width:440px){
+  .metric-pair{grid-template-columns:1fr}
+  .params{grid-template-columns:1fr}
+  .result-wide{padding:14px}
+}
+
+/* ===== 完成态：初始位置虚线残影 ===== */
+.initial-ghost{
+  opacity:0;
+  transition:opacity .45s ease .08s;
+  pointer-events:none;
+}
+#scene.is-done .initial-ghost{opacity:.62}
+.ghost-state-line{
+  fill:none;
+  stroke:#6f879d;
+  stroke-width:1.55;
+  stroke-dasharray:7 5;
+  stroke-linejoin:round;
+}
+.ghost-state-soft{
+  fill:none;
+  stroke:#8da1b5;
+  stroke-width:1.15;
+  stroke-dasharray:4 5;
+  opacity:.82;
+}
+.ghost-state-accent{
+  fill:none;
+  stroke:var(--accent);
+  stroke-width:1.8;
+  stroke-dasharray:5 4;
+  stroke-linejoin:round;
+  opacity:.9;
+}
+.legend-ghost{
+  width:16px;
+  height:0;
+  border-top:1.5px dashed #6f879d;
+  display:inline-block;
+}
+
+@media(prefers-reduced-motion:reduce){
+  *{scroll-behavior:auto!important}
+  .alloc-slider,.alloc-cart{transition:none}
+  .result-card.is-done .result-value{animation:none}
+  .b-pulse.is-active{animation:none}
+  #scene.is-done .c-pulse{animation:none;opacity:.4}
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- ======================= 标题区 ======================= -->
+  <header class="hero">
+    <div class="hero-main">
+      <div class="kicker">高中物理 · 动量守恒 · 人船模型拓展</div>
+      <h1>滑块滑下，<em>小车后退</em></h1>
+      <p class="sub">
+        滑块从 A 点沿四分之一圆弧槽滑下，再沿水平槽 BC 滑到 C；小车因水平方向不受外力而向左后退。
+        系统总动量始终为零，<strong>质心横坐标保持不变</strong>，两个对地位移按质量反比分配。
+      </p>
+    </div>
+    <aside class="hero-plaque" aria-label="系统水平方向总动量">
+      <span class="plaque-kicker">水平方向 · 系统总动量</span>
+      <div class="plaque-value">p<sub>水平</sub> = 0</div>
+      <span class="plaque-sub">m : m₀ = <b id="plaqueRatio">1 : 3.0</b> · 质心不动</span>
+    </aside>
+  </header>
+
+  <main class="shell">
+
+    <!-- ======================= 动画舞台 ======================= -->
+    <section class="stage-card" aria-label="滑块圆弧小车动画">
+      <div class="stage-head">
+        <div class="stage-title">
+          <span class="live-dot" aria-hidden="true"></span>
+          动态情景
+          <span class="stage-sub" id="stageSub">m₀ = 60.0 kg · R + L = 4.00 m</span>
+        </div>
+        <div class="legend" aria-label="图例">
+          <span class="item"><i class="dot slider"></i>滑块</span>
+          <span class="item"><i class="dot cart"></i>小车</span>
+          <span class="item"><i class="legend-green"></i>对地位移</span>
+          <span class="item"><i class="legend-cm"></i>系统质心</span>
+          <span class="item"><i class="legend-ghost"></i>初始位置</span>
+        </div>
+      </div>
+
+      <div class="scene-wrap" id="sceneWrap">
+        <svg id="scene" viewBox="0 0 1000 640" preserveAspectRatio="xMidYMid meet"
+             role="img" aria-label="滑块沿圆弧槽下滑并推动小车后退的动态示意图">
+
+          <defs>
+            <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#f9fbfc"/>
+              <stop offset="100%" stop-color="#f5f8fa"/>
+            </linearGradient>
+            <linearGradient id="cartFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#edf4fa"/>
+              <stop offset="100%" stop-color="#dce9f4"/>
+            </linearGradient>
+            <linearGradient id="sliderFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#f27a52"/>
+              <stop offset="100%" stop-color="#e1512b"/>
+            </linearGradient>
+            <filter id="cartShadow" x="-20%" y="-30%" width="140%" height="180%">
+              <feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#173454" flood-opacity=".14"/>
+            </filter>
+            <filter id="sliderShadow" x="-45%" y="-45%" width="190%" height="190%">
+              <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#8f2f16" flood-opacity=".25"/>
+            </filter>
+            <filter id="sliderShadowDone" x="-70%" y="-70%" width="240%" height="240%">
+              <feDropShadow dx="0" dy="0" stdDeviation="5" flood-color="#e8552d" flood-opacity=".55"/>
+            </filter>
+            <pattern id="groundHatch" width="14" height="14" patternUnits="userSpaceOnUse"
+                     patternTransform="rotate(45)">
+              <line x1="0" y1="0" x2="0" y2="14" stroke="#7d8b9b" stroke-width="1.2"/>
+            </pattern>
+          </defs>
+
+          <!-- 背景与地面 -->
+          <rect x="0" y="0" width="1000" height="640" fill="#fbfaf6"/>
+          <rect x="0" y="0" width="1000" height="492" fill="url(#skyGrad)"/>
+          <g opacity=".26">
+            <line x1="100" y1="150" x2="100" y2="492" stroke="#d6e0e9" stroke-width="1"/>
+            <line x1="200" y1="150" x2="200" y2="492" stroke="#d6e0e9" stroke-width="1"/>
+            <line x1="300" y1="150" x2="300" y2="492" stroke="#d6e0e9" stroke-width="1"/>
+            <line x1="400" y1="150" x2="400" y2="492" stroke="#d6e0e9" stroke-width="1"/>
+            <line x1="500" y1="150" x2="500" y2="492" stroke="#d6e0e9" stroke-width="1"/>
+            <line x1="600" y1="150" x2="600" y2="492" stroke="#d6e0e9" stroke-width="1"/>
+            <line x1="700" y1="150" x2="700" y2="492" stroke="#d6e0e9" stroke-width="1"/>
+            <line x1="800" y1="150" x2="800" y2="492" stroke="#d6e0e9" stroke-width="1"/>
+            <line x1="900" y1="150" x2="900" y2="492" stroke="#d6e0e9" stroke-width="1"/>
+          </g>
+          <rect x="55" y="494" width="890" height="15" fill="url(#groundHatch)" opacity=".85"/>
+          <line x1="45" y1="492" x2="955" y2="492" class="ground-line"/>
+
+          <!-- 上方相对位移 R+L（初始 A→C 的沿车跨度，做静态参照） -->
+          <g aria-hidden="true">
+            <text id="relLabel" class="scene-label relative-label halo" x="524" y="63" text-anchor="middle">沿车相对位移 R + L = 4.00 m</text>
+            <line id="relLine" class="relative-line" x1="344" y1="82" x2="704" y2="82"/>
+            <polygon id="relHeadL" class="relative-head" points="344,82 356,76.5 356,87.5"/>
+            <polygon id="relHeadR" class="relative-head" points="704,82 692,76.5 692,87.5"/>
+            <line id="relTickL" class="relative-tick" x1="344" y1="75" x2="344" y2="91"/>
+            <line id="relTickR" class="relative-tick" x1="704" y1="75" x2="704" y2="91"/>
+          </g>
+
+          <!-- 固定参考线的文字标签 -->
+          <g>
+            <text id="labelCM" class="scene-label cm-label halo" x="486" y="112" text-anchor="middle">系统质心 · 始终不动</text>
+            <text id="labelA0" class="scene-label halo" x="344" y="143" text-anchor="middle" fill="#78879a">A₀ 初始投影</text>
+            <text id="cFinalLabel" class="scene-label final-label halo" x="614" y="143" text-anchor="middle">C 终点投影</text>
+          </g>
+
+          <!-- 小车（整体平移；内部圆弧、BC 段、轮子一起运动） -->
+          <g id="cartGroup" transform="translate(0 0)">
+            <path id="cartBody" class="cart-body"
+                  d="M320,190 L344,190 A216,216 0 0 0 560,406 L728,406 L728,458 L320,458 Z"/>
+            <path id="arcGloss" class="arc-gloss" d="M344,196 A210,210 0 0 0 554,406" fill="none"/>
+            <path class="cart-inner-line" d="M325,452 H723" fill="none"/>
+
+            <!-- 圆弧半径虚线 OA、OB -->
+            <line id="oaLine" class="radius-line" x1="344" y1="190" x2="560" y2="190"/>
+            <line id="obLine" class="radius-line" x1="560" y1="190" x2="560" y2="406"/>
+            <text id="oLabel" class="o-label halo" x="560" y="178" text-anchor="middle">O</text>
+            <text id="rLabel" class="radius-label halo" x="571" y="301" text-anchor="start">R</text>
+
+            <!-- BC 段长度 L -->
+            <line id="lLine" class="len-line" x1="560" y1="374" x2="704" y2="374"/>
+            <polygon id="lHeadL" class="len-head" points="560,374 571,369 571,379"/>
+            <polygon id="lHeadR" class="len-head" points="704,374 693,369 693,379"/>
+            <line id="lTickL" class="len-line" x1="560" y1="367" x2="560" y2="381"/>
+            <line id="lTickR" class="len-line" x1="704" y1="367" x2="704" y2="381"/>
+            <text id="lLabel" class="len-label halo" x="632" y="364" text-anchor="middle">L = 1.60 m</text>
+
+            <!-- 关键点与小车轮 -->
+            <text id="aLabel" class="point-label halo" x="329" y="184" text-anchor="end">A</text>
+            <circle id="bPoint" class="b-point" cx="560" cy="406" r="4.2"/>
+            <circle id="bPulse" class="b-pulse" cx="560" cy="406" r="10"/>
+            <text id="bLabel" class="point-label halo" x="573" y="431" text-anchor="start">B</text>
+            <circle id="cPoint" class="c-point" cx="704" cy="406" r="4.2"/>
+            <circle id="cPulse" class="c-pulse" cx="704" cy="406" r="8.5"/>
+            <text id="cLabel" class="point-label halo" x="714" y="431" text-anchor="middle">C</text>
+            <text id="cartMassText" class="cart-mass halo" x="362" y="431" text-anchor="start">m₀ = 60.0 kg</text>
+
+            <g id="wheelLeft" transform="translate(430 474)">
+              <circle r="15" class="wheel-rim"/>
+              <g class="wheel-rotor">
+                <line class="wheel-spoke" x1="-10" y1="0" x2="10" y2="0"/>
+                <line class="wheel-spoke" x1="0" y1="-10" x2="0" y2="10"/>
+                <line class="wheel-spoke" x1="-7" y1="-7" x2="7" y2="7"/>
+                <line class="wheel-spoke" x1="-7" y1="7" x2="7" y2="-7"/>
+              </g>
+              <circle r="3.2" class="wheel-hub"/>
+            </g>
+            <g id="wheelRight" transform="translate(640 474)">
+              <circle r="15" class="wheel-rim"/>
+              <g class="wheel-rotor">
+                <line class="wheel-spoke" x1="-10" y1="0" x2="10" y2="0"/>
+                <line class="wheel-spoke" x1="0" y1="-10" x2="0" y2="10"/>
+                <line class="wheel-spoke" x1="-7" y1="-7" x2="7" y2="7"/>
+                <line class="wheel-spoke" x1="-7" y1="7" x2="7" y2="-7"/>
+              </g>
+              <circle r="3.2" class="wheel-hub"/>
+            </g>
+          </g>
+
+          <!-- 固定参考线：初始 A 投影、系统质心、终点 C 投影（绘制在车上，便于贯穿观察） -->
+          <g>
+            <line id="guideInitialA" class="ref-guide" x1="344" y1="151" x2="344" y2="500"/>
+            <line id="guideCM" class="cm-guide" x1="486" y1="120" x2="486" y2="615"/>
+            <line id="guideCFinal" class="final-guide" x1="614" y1="151" x2="614" y2="500"/>
+            <path id="cmMarker" d="M0,0 l6,6 -6,6 -6,-6 Z" fill="#c33f49"/>
+          </g>
+
+          <!-- 滑块：以方块中心表示水平位置，中心横坐标即 x_m 的测量点 -->
+          <g id="sliderBlock" transform="translate(344 179)">
+            <rect class="slider-block" x="-12" y="-12" width="24" height="24" rx="2.5"/>
+            <circle class="slider-contact" cx="0" cy="12" r="1.7"/>
+            <text id="sliderMassText" class="slider-label" x="0" y="4" text-anchor="middle">m</text>
+          </g>
+
+          <!-- 完成态：初始小车与滑块 A 的虚线残影 -->
+          <g class="initial-ghost" aria-hidden="true">
+            <path class="ghost-state-line"
+                  d="M320,190 L344,190 A216,216 0 0 0 560,406 L728,406 L728,458 L320,458 Z"/>
+            <line class="ghost-state-soft" x1="325" y1="452" x2="723" y2="452"/>
+            <circle class="ghost-state-line" cx="430" cy="474" r="15"/>
+            <circle class="ghost-state-line" cx="640" cy="474" r="15"/>
+            <g transform="translate(344 179)">
+              <rect class="ghost-state-accent" x="-12" y="-12" width="24" height="24" rx="2.5"/>
+            </g>
+          </g>
+
+          <!-- 对地位移测量区：绿色双向箭头 -->
+          <g id="cartDim" class="disp-dim" aria-label="小车对地位移">
+            <line id="cartDimLine" class="dim-line dim-arrow-part" x1="320" y1="546" x2="320" y2="546"/>
+            <polygon id="cartHeadL" class="dim-head dim-arrow-part" points="320,546 320,546 320,546"/>
+            <polygon id="cartHeadR" class="dim-head dim-arrow-part" points="320,546 320,546 320,546"/>
+            <line id="cartTickL" class="dim-tick dim-arrow-part" x1="320" y1="539" x2="320" y2="553"/>
+            <line id="cartTickR" class="dim-tick dim-arrow-part" x1="320" y1="539" x2="320" y2="553"/>
+            <circle id="cartDotL" class="dim-dot dim-arrow-part" cx="320" cy="546" r="2.8"/>
+            <circle id="cartDotR" class="dim-dot dim-arrow-part" cx="320" cy="546" r="2.8"/>
+            <text id="cartDimText" class="dim-text halo" x="320" y="534" text-anchor="middle">x<tspan class="dim-sub" dx="1" dy="3" font-size="9.5">车</tspan><tspan id="cartDimValue" dx="1" dy="-3"> = 0.00 m</tspan></text>
+          </g>
+
+          <g id="xmDim" class="disp-dim" aria-label="滑块对地位移">
+            <line id="xmDimLine" class="dim-line dim-arrow-part" x1="344" y1="599" x2="344" y2="599"/>
+            <polygon id="xmHeadL" class="dim-head dim-arrow-part" points="344,599 344,599 344,599"/>
+            <polygon id="xmHeadR" class="dim-head dim-arrow-part" points="344,599 344,599 344,599"/>
+            <line id="xmTickL" class="dim-tick dim-arrow-part" x1="344" y1="592" x2="344" y2="606"/>
+            <line id="xmTickR" class="dim-tick dim-arrow-part" x1="344" y1="592" x2="344" y2="606"/>
+            <circle id="xmDotL" class="dim-dot dim-arrow-part" cx="344" cy="599" r="2.8"/>
+            <circle id="xmDotR" class="dim-dot dim-arrow-part" cx="344" cy="599" r="2.8"/>
+            <text id="xmDimText" class="dim-text halo" x="344" y="587" text-anchor="middle">x<tspan class="dim-sub" dx="1" dy="3" font-size="9.5">m</tspan><tspan id="xmDimValue" dx="1" dy="-3"> = 0.00 m</tspan></text>
+          </g>
+
+          <!-- 完成态提示 -->
+          <g class="complete-note" aria-hidden="true">
+            <rect x="795" y="522" width="145" height="30" rx="8" fill="#fff6f1" stroke="#efc1b1"/>
+            <text x="867.5" y="542" text-anchor="middle" font-size="11.5" font-weight="700" fill="#b64e2d">C 点 · 位移锁定</text>
+          </g>
+
+        </svg>
+      </div>
+
+      <div class="scene-caption">
+        <span>R = <b id="captionR">2.40 m</b></span><span class="sep"></span>
+        <span>L = <b id="captionL">1.60 m</b></span><span class="sep"></span>
+        <span>地面光滑 · 水平方向无外力</span><span class="sep"></span>
+        <span>灰色虚线：初始位置</span>
+        <span class="swipe-hint">左右滑动查看完整图</span>
+      </div>
+
+      <div class="transport">
+        <button class="btn btn-play" id="playBtn" type="button" aria-label="播放动画">
+          <span class="btn-icon" id="playIcon" aria-hidden="true">▶</span>
+          <span id="playText">播放</span>
+        </button>
+        <button class="btn btn-ghost" id="resetBtn" type="button">
+          <span aria-hidden="true">↺</span> 重置
+        </button>
+        <span class="progress-chip">行程 <b id="progressPercent">0%</b></span>
+        <div class="mass-box">
+          <label for="massRange">质量比 m : m₀</label>
+          <input id="massRange" type="range" min="1.5" max="5" step="0.1" value="3"
+                 aria-label="小车质量倍数 m0 比 m，拖动后自动重置">
+          <output id="massValue" for="massRange">1 : 3.0</output>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= 右侧公式与实时数据 ======================= -->
+    <aside class="side">
+
+      <section class="card laws-card" aria-labelledby="lawTitle">
+        <div class="card-eyebrow">守恒主线</div>
+        <div class="card-title" id="lawTitle">水平方向 · 人船模型</div>
+
+        <div class="eq-main">
+          m v<sub>x</sub>
+          <span class="eq-sign">=</span>
+          m<sub>0</sub> V
+        </div>
+        <div class="eq-directions">
+          <span class="dir-pill slider">滑块 v<sub>x</sub> →</span>
+          <span class="dir-pill cart">← 小车 V</span>
+          <span class="velocity-pill">v<sub>x</sub> : V = <b id="lawVelRatio">3.00 : 1</b></span>
+        </div>
+        <p class="eq-note">任意时刻水平速度反向；质量越大，后退速度越小。</p>
+
+        <div class="law-divider"></div>
+        <div class="rule-label"><span>位移约束</span><span>沿车走过 R + L</span></div>
+        <div class="formula-line">x<sub>m</sub> + x<sub>车</sub> = R + L</div>
+        <div class="formula-line">
+          x<sub>车</sub> =
+          <span class="frac"><span>m</span><span>m + m<sub>0</sub></span></span>
+          (R + L)
+        </div>
+
+        <div class="params">
+          <div class="param"><span>圆弧半径 R</span><b>2.40 m</b></div>
+          <div class="param"><span>水平段长度 L</span><b>1.60 m</b></div>
+          <div class="param"><span>相对总位移 R + L</span><b>4.00 m</b></div>
+          <div class="param"><span>小车质量 m₀</span><b id="paramCartMass">60.0 kg</b></div>
+        </div>
+
+        <div class="energy-note">
+          <b>能量视角（A→B）</b>
+          <span class="e-form">mgR = ½ m v<sub>x</sub><sup>2</sup> + ½ m<sub>0</sub>V<sup>2</sup></span>
+        </div>
+      </section>
+
+      <section class="card live-card" id="liveCard" aria-labelledby="liveTitle">
+        <div class="card-title" id="liveTitle">
+          <span>实时验证</span>
+          <span class="status-pill" id="statusPill">准备就绪</span>
+        </div>
+
+        <div class="metric-pair">
+          <div class="metric">
+            <div class="metric-name">滑块对地 x<sub>m</sub> <small>向右 →</small></div>
+            <div class="metric-value slider"><span id="xmValue">0.00</span> <small>m</small></div>
+          </div>
+          <div class="metric">
+            <div class="metric-name">小车对地 x<sub>车</sub> <small>← 向左</small></div>
+            <div class="metric-value cart"><span id="xcartValue">0.00</span> <small>m</small></div>
+          </div>
+        </div>
+
+        <div class="alloc-block">
+          <div class="alloc-top">
+            <span>位移合计 <span class="alloc-caption" style="display:inline;margin:0">x<sub>m</sub> : x<sub>车</sub> = m<sub>0</sub> : m</span></span>
+            <b id="sumValue">0.00 / 4.00 m</b>
+          </div>
+          <div class="alloc-track" aria-hidden="true">
+            <span class="alloc-slider" id="xmFill"></span>
+            <span class="alloc-cart" id="xcartFill"></span>
+          </div>
+          <div class="alloc-caption">
+            <span class="share">滑块</span>
+            <span id="shareRatioText">3.00 : 1.00</span>
+            <span class="share">小车</span>
+          </div>
+        </div>
+
+        <div class="verify" id="verifyBox">
+          <span class="verify-mark" aria-hidden="true">=</span>
+          <div>
+            <b>m x<sub>m</sub> = m<sub>0</sub> x<sub>车</sub></b>
+            <span class="nums" id="verifyNumbers">质量矩 0.0 = 0.0 kg·m</span>
+          </div>
+        </div>
+
+        <div class="vel-line">
+          <span>水平速度大小比</span>
+          <b id="liveVelRatio">3.00 : 1.00</b>
+        </div>
+      </section>
+
+    </aside>
+
+    <!-- ======================= 位移分配结论 ======================= -->
+    <section class="card result-card result-wide" id="resultCard" aria-labelledby="resultTitle">
+      <div class="result-intro">
+        <div class="card-eyebrow">最终分配</div>
+        <h2 class="result-title" id="resultTitle">质量大的后退少，质量小的走得多</h2>
+        <p class="result-lead">
+          滑块相对小车走过 R + L，二者对地实际位移之和仍等于 R + L。系统质心横坐标始终不动。
+        </p>
+        <p class="result-lead">A→B：重力势能转化为动能；B→C 无水平外力，水平速度保持不变。</p>
+      </div>
+      <div class="result-body">
+        <div class="result-grid">
+          <div class="result-item slider">
+            <div class="result-label"><i class="slider"></i>滑块对地 · 向右</div>
+            <div class="result-math">
+              x<sub>m</sub> =
+              <span class="frac"><span>m<sub>0</sub></span><span>m + m<sub>0</sub></span></span>
+              (R + L)
+            </div>
+            <div class="result-calc" id="xmCalc">= 3.00 m</div>
+            <div class="result-value" id="xmFinal">3.00 m</div>
+          </div>
+
+          <div class="result-item cart">
+            <div class="result-label"><i class="cart"></i>小车对地 · 向左</div>
+            <div class="result-math">
+              x<sub>车</sub> =
+              <span class="frac"><span>m</span><span>m + m<sub>0</sub></span></span>
+              (R + L)
+            </div>
+            <div class="result-calc" id="xcartCalc">= 1.00 m</div>
+            <div class="result-value" id="xcartFinal">1.00 m</div>
+          </div>
+        </div>
+
+        <div class="verdict" id="verdict">
+          <span class="v-icon" aria-hidden="true">✓</span>
+          <div>
+            <b>质心不动</b>
+            <span id="verdictText">x<sub>m</sub> + x<sub>车</sub> = 4.00 m = R + L</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="foot">
+    <span><b>约定：</b>位移均相对地面，向右为正；图中尺寸按设定参数按比例绘制。</span>
+    <span>可在脚本 <b>CONFIG</b> 中修改 R、L、滑块质量与默认质量比</span>
+  </footer>
+</div>
+
+<script>
+/* ============================================================
+   物理与画面参数
+   ------------------------------------------------------------
+   修改说明：
+   · R_m、L_m 为圆弧半径与水平段长度（单位 m）；
+   · mKg 为滑块质量，massRatio 为小车质量倍数 m0/m；
+   · 画面中的相对总跨度固定为 360 px，R、L 自动按比例分配；
+   · 若改大 R+L，只需保持默认画布参数，界面会自动换算数值。
+   ============================================================ */
+const CONFIG = {
+  R_m: 2.40,                 // 圆弧半径 R
+  L_m: 1.60,                 // 水平段 BC 长度 L
+  mKg: 20.0,                 // 滑块质量 m
+  massRatio: 3.0,            // 默认 m0/m，即 m:m0 = 1:3
+  ratioMin: 1.5,
+  ratioMax: 5.0,
+  ratioStep: 0.1,
+  duration: 8.0,             // 完整动画时长（秒）
+  sceneSpanPx: 360,          // A→C 沿车相对跨度（像素）
+
+  // 画布纵向基准（一般不需要改）
+  A_Y: 190,                  // A 点与圆心 O 的高度
+  BASE_BOTTOM: 458,          // 小车底座下沿
+  GROUND_Y: 492,             // 地面线
+  WHEEL_R: 15,
+  CART_LEFT_0: 320,          // 小车初始左端
+  WALL: 24,                  // 左、右壁厚
+  BLOCK_HALF: 12,            // 滑块半边长
+
+  // 测量线位置
+  CART_DIM_Y: 546,
+  PERSON_DIM_Y: 599
+};
+
+/* ---------------- 由参数推导的几何量 ---------------- */
+const SCALE = CONFIG.sceneSpanPx / (CONFIG.R_m + CONFIG.L_m); // px / m
+const R_PX = CONFIG.R_m * SCALE;
+const L_PX = CONFIG.L_m * SCALE;
+const SPAN_M = CONFIG.R_m + CONFIG.L_m;
+const A0_X = CONFIG.CART_LEFT_0 + CONFIG.WALL;
+const B0_X = A0_X + R_PX;
+const C0_X = B0_X + L_PX;
+const RIGHT_0 = C0_X + CONFIG.WALL;
+const B_Y = CONFIG.A_Y + R_PX;
+const BODY_W = RIGHT_0 - CONFIG.CART_LEFT_0;
+const CART_CM_OFFSET = BODY_W / 2; // 把小车质心取在车身水平中心，仅用于画固定质心线
+const ARC_SHARE = (Math.PI * CONFIG.R_m) / (Math.PI * CONFIG.R_m + 2 * CONFIG.L_m);
+const T1 = CONFIG.duration * ARC_SHARE;
+const T2 = CONFIG.duration - T1;
+
+/* ---------------- 运行状态 ---------------- */
+const state = {
+  playing: false,
+  done: false,
+  elapsed: 0,
+  lastTs: null,
+  ratio: CONFIG.massRatio,
+  lastPhase: 1,
+  flashUntil: 0
+};
+
+const $ = (id) => document.getElementById(id);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const fmt2 = (v) => v.toFixed(2);
+const ratioLabel = (n) => `1 : ${n.toFixed(1)}`;
+const speedRatioLabel = (n) => `${n.toFixed(2)} : 1.00`;
+
+/* ---------------- 静态计算：质量比改变时更新 ---------------- */
+function refreshStatic() {
+  const n = state.ratio;
+  const m0 = CONFIG.mKg * n;
+
+  // 系统质心初始横坐标（小车质心取车身水平中心）
+  const cartCM0 = CONFIG.CART_LEFT_0 + CART_CM_OFFSET;
+  const cmX = (CONFIG.mKg * A0_X + m0 * cartCM0) / (CONFIG.mKg + m0);
+
+  // 最终位移（米与像素）
+  const xcartM = SPAN_M / (1 + n);
+  const xmM = SPAN_M * n / (1 + n);
+  const xcartPx = xcartM * SCALE;
+  const xmPx = xmM * SCALE;
+  const cFinalX = C0_X - xcartPx;
+
+  // 顶部和卡片文字
+  $('plaqueRatio').textContent = ratioLabel(n);
+  $('stageSub').textContent = `m₀ = ${m0.toFixed(1)} kg · R + L = ${SPAN_M.toFixed(2)} m`;
+  $('paramCartMass').textContent = `${m0.toFixed(1)} kg`;
+  $('cartMassText').textContent = `m₀ = ${m0.toFixed(1)} kg`;
+  $('lawVelRatio').textContent = speedRatioLabel(n);
+  $('liveVelRatio').textContent = speedRatioLabel(n);
+  $('shareRatioText').textContent = `${n.toFixed(2)} : 1.00`;
+
+  // 质心线与终点投影
+  $('guideCM').setAttribute('x1', cmX);
+  $('guideCM').setAttribute('x2', cmX);
+  $('labelCM').setAttribute('x', cmX);
+  $('cmMarker').setAttribute('transform', `translate(${cmX} 144)`);
+  $('guideCFinal').setAttribute('x1', cFinalX);
+  $('guideCFinal').setAttribute('x2', cFinalX);
+  $('cFinalLabel').setAttribute('x', cFinalX);
+
+  // 结论卡中的“最终值”始终展示理论预测
+  $('xmFinal').textContent = `${xmM.toFixed(2)} m`;
+  $('xcartFinal').textContent = `${xcartM.toFixed(2)} m`;
+  $('xmCalc').textContent = `= ${xmM.toFixed(2)} m`;
+  $('xcartCalc').textContent = `= ${xcartM.toFixed(2)} m`;
+  $('verdictText').innerHTML =
+    `x<sub>m</sub> + x<sub>车</sub> = ${SPAN_M.toFixed(2)} m = R + L`;
+
+  // 质量比滑块的填充色
+  const fill = ((n - CONFIG.ratioMin) / (CONFIG.ratioMax - CONFIG.ratioMin)) * 100;
+  $('massRange').style.setProperty('--fill', `${fill}%`);
+  $('massValue').textContent = ratioLabel(n);
+}
+
+/* ---------------- 随进度变化：画面与数据 ---------------- */
+function render() {
+  const n = state.ratio;
+  const t = state.elapsed;
+
+  // 计算滑块相对小车的水平位移 x_rel 与圆弧高度
+  let phase = 1;
+  let xrel;
+  let yDown;
+  if (t < T1) {
+    const u = clamp(t / T1, 0, 1);
+    xrel = CONFIG.R_m * (1 - Math.cos(Math.PI * u / 2));
+    yDown = CONFIG.R_m * Math.sin(Math.PI * u / 2);
+  } else {
+    phase = 2;
+    const u = clamp((t - T1) / T2, 0, 1);
+    xrel = CONFIG.R_m + CONFIG.L_m * u;
+    yDown = CONFIG.R_m;
+  }
+  if (state.done) {
+    phase = 2;
+    xrel = SPAN_M;
+    yDown = CONFIG.R_m;
+  }
+
+  // 人船模型的分配：m x_m = m0 x_cart，且 x_m + x_cart = x_rel
+  const xcart = xrel / (1 + n);
+  const xm = xrel - xcart;
+  const xcartPx = xcart * SCALE;
+  const xmPx = xm * SCALE;
+
+  // 小车整体平移
+  $('cartGroup').setAttribute('transform', `translate(${-xcartPx} 0)`);
+
+  // 滑块位置：中心横坐标 = A 初始位置 + 对地位移
+  const sliderX = A0_X + xmPx;
+  const sliderY = CONFIG.A_Y + yDown * SCALE - CONFIG.BLOCK_HALF;
+  $('sliderBlock').setAttribute('transform', `translate(${sliderX} ${sliderY})`);
+
+  // 车轮随位移滚动（向左滚，负角）
+  const wheelAngle = -(xcartPx / CONFIG.WHEEL_R) * 180 / Math.PI;
+  document.querySelectorAll('.wheel-rotor').forEach(el => {
+    el.setAttribute('transform', `rotate(${wheelAngle})`);
+  });
+
+  // 对地位移箭头
+  const cartStart = CONFIG.CART_LEFT_0 - xcartPx;
+  const cartEnd = CONFIG.CART_LEFT_0;
+  updateDoubleArrow('cartDimLine', 'cartHeadL', 'cartHeadR',
+                    'cartTickL', 'cartTickR', 'cartDotL', 'cartDotR',
+                    cartStart, cartEnd, CONFIG.CART_DIM_Y);
+  updateDoubleArrow('xmDimLine', 'xmHeadL', 'xmHeadR',
+                    'xmTickL', 'xmTickR', 'xmDotL', 'xmDotR',
+                    A0_X, sliderX, CONFIG.PERSON_DIM_Y);
+
+  // 数值标签
+  $('cartDimText').setAttribute('x', (cartStart + cartEnd) / 2);
+  $('cartDimValue').textContent = ` = ${xcart.toFixed(2)} m`;
+  $('xmDimText').setAttribute('x', (A0_X + sliderX) / 2);
+  $('xmDimValue').textContent = ` = ${xm.toFixed(2)} m`;
+
+  // 右侧实时数据
+  $('xmValue').textContent = xm.toFixed(2);
+  $('xcartValue').textContent = xcart.toFixed(2);
+  $('sumValue').textContent = `${(xm + xcart).toFixed(2)} / ${SPAN_M.toFixed(2)} m`;
+
+  // 分配条：段长按“占 R+L 的比例”，因此结束时自动为 x_m/x_cart 的比例
+  const xmShare = (xm / SPAN_M) * 100;
+  const xcartShare = (xcart / SPAN_M) * 100;
+  $('xmFill').style.width = `${xmShare}%`;
+  $('xcartFill').style.width = `${xcartShare}%`;
+
+  // 质量矩验证：m x_m = m0 x_cart
+  const moment = CONFIG.mKg * xm;
+  $('verifyNumbers').textContent =
+    `m x_m = ${moment.toFixed(1)}，m₀ x_cart = ${(CONFIG.mKg * n * xcart).toFixed(1)} kg·m`;
+  $('verifyBox').classList.toggle('is-done', state.done);
+
+  // 进度与状态
+  const progress = clamp(t / CONFIG.duration, 0, 1);
+  $('progressPercent').textContent = `${Math.round(progress * 100)}%`;
+
+  if (state.done) {
+    setStatus('验证完成', 'done');
+  } else if (performance.now() < state.flashUntil) {
+    setStatus('B 点 · 转水平', 'flash');
+  } else if (state.playing) {
+    setStatus(phase === 1 ? '圆弧下滑' : '水平滑行', 'active');
+  } else if (t > 0.02) {
+    setStatus('已暂停', '');
+  } else {
+    setStatus('准备就绪', '');
+  }
+
+  // 过 B 点时闪烁提示
+  const newPhase = t >= T1 ? 2 : 1;
+  if (state.playing && state.lastPhase === 1 && newPhase === 2) {
+    flashB();
+  }
+  state.lastPhase = newPhase;
+
+  // 完成态样式
+  $('scene').classList.toggle('is-done', state.done);
+  $('liveCard').classList.toggle('is-done', state.done);
+  $('resultCard').classList.toggle('is-done', state.done);
+
+  // 播放按钮文案
+  if (state.playing) {
+    $('playIcon').textContent = '❚❚';
+    $('playText').textContent = '暂停';
+    $('playBtn').classList.add('is-playing');
+  } else {
+    $('playIcon').textContent = '▶';
+    $('playText').textContent = state.done ? '重播' : (t > 0.02 ? '继续' : '播放');
+    $('playBtn').classList.remove('is-playing');
+  }
+}
+
+/* 双向箭头几何：x1、x2 为左右端点 */
+function updateDoubleArrow(lineId, headLId, headRId, tickLId, tickRId, dotLId, dotRId, x1, x2, y) {
+  const span = x2 - x1;
+  const dimGroup = $(lineId).parentElement;
+  const active = Math.abs(span) > 1.5;
+
+  $(lineId).setAttribute('x1', x1);
+  $(lineId).setAttribute('x2', x2);
+  $(lineId).setAttribute('y1', y);
+  $(lineId).setAttribute('y2', y);
+
+  $(headLId).setAttribute('points', `${x1},${y} ${x1 + 9},${y - 5} ${x1 + 9},${y + 5}`);
+  $(headRId).setAttribute('points', `${x2},${y} ${x2 - 9},${y - 5} ${x2 - 9},${y + 5}`);
+
+  $(tickLId).setAttribute('x1', x1);
+  $(tickLId).setAttribute('x2', x1);
+  $(tickLId).setAttribute('y1', y - 7);
+  $(tickLId).setAttribute('y2', y + 7);
+  $(tickRId).setAttribute('x1', x2);
+  $(tickRId).setAttribute('x2', x2);
+  $(tickRId).setAttribute('y1', y - 7);
+  $(tickRId).setAttribute('y2', y + 7);
+
+  $(dotLId).setAttribute('cx', x1);
+  $(dotLId).setAttribute('cy', y);
+  $(dotRId).setAttribute('cx', x2);
+  $(dotRId).setAttribute('cy', y);
+
+  dimGroup.querySelectorAll('.dim-arrow-part').forEach(el => {
+    el.style.opacity = active ? '1' : '0';
+  });
+}
+
+/* B 点闪烁：重新触发 CSS 动画 */
+function flashB() {
+  state.flashUntil = performance.now() + 900;
+  const ring = $('bPulse');
+  ring.classList.remove('is-active');
+  void ring.getBoundingClientRect();
+  ring.classList.add('is-active');
+  setTimeout(() => ring.classList.remove('is-active'), 1000);
+}
+
+/* 状态胶囊 */
+function setStatus(text, kind) {
+  const el = $('statusPill');
+  el.textContent = text;
+  el.className = 'status-pill' + (kind ? ` ${kind}` : '');
+}
+
+/* ---------------- 动画控制 ---------------- */
+function tick(ts) {
+  if (!state.playing) return;
+  if (state.lastTs === null) state.lastTs = ts;
+  const dt = Math.min(0.05, (ts - state.lastTs) / 1000);
+  state.lastTs = ts;
+  state.elapsed += dt;
+
+  if (state.elapsed >= CONFIG.duration) {
+    state.elapsed = CONFIG.duration;
+    state.playing = false;
+    state.done = true;
+    state.lastTs = null;
+    render();
+    return;
+  }
+  render();
+  requestAnimationFrame(tick);
+}
+
+function play() {
+  if (state.done) reset();
+  state.playing = true;
+  state.lastTs = null;
+  render();
+  requestAnimationFrame(tick);
+}
+
+function pause() {
+  state.playing = false;
+  state.lastTs = null;
+  render();
+}
+
+function reset() {
+  state.playing = false;
+  state.elapsed = 0;
+  state.done = false;
+  state.lastTs = null;
+  state.lastPhase = 1;
+  state.flashUntil = 0;
+  $('bPulse').classList.remove('is-active');
+  render();
+}
+
+/* ---------------- 事件绑定 ---------------- */
+$('playBtn').addEventListener('click', () => {
+  if (state.playing) pause();
+  else play();
+});
+$('resetBtn').addEventListener('click', reset);
+
+$('massRange').addEventListener('input', (e) => {
+  state.ratio = parseFloat(e.target.value);
+  refreshStatic();
+  reset();
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.code !== 'Space') return;
+  const tag = document.activeElement && document.activeElement.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'BUTTON') return;
+  e.preventDefault();
+  if (state.playing) pause();
+  else play();
+});
+
+/* 窄屏时自动把横向滚动的舞台居中，保证 A→C 关键区域可见 */
+function centerScene() {
+  const wrap = $('sceneWrap');
+  if (!wrap) return;
+  const overflow = wrap.scrollWidth - wrap.clientWidth;
+  if (overflow > 8) wrap.scrollLeft = overflow / 2;
+}
+window.addEventListener('resize', centerScene);
+
+/* ---------------- 启动 ---------------- */
+state.ratio = parseFloat($('massRange').value);
+refreshStatic();
+reset();
+centerScene();
+</script>
+</body>
+</html>
