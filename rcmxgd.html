@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小球以 v₀ 冲上圆弧板 · 可冲出板顶 · 动量守恒</title>
+<style>
+:root{
+  --ink:#172337;
+  --ink2:#283a52;
+  --muted:#68798e;
+  --muted2:#8b9aab;
+  --paper:#f4f7fb;
+  --card:#fff;
+  --line:#e1e8f1;
+  --accent:#e25a2c;
+  --accent-deep:#a83b1b;
+  --accent-soft:#fdece4;
+  --blue:#4178b5;
+  --blue-deep:#285487;
+  --blue-soft:#e9f1fb;
+  --green:#2f8b6b;
+  --red:#c9504b;
+  --sans:"Microsoft YaHei","PingFang SC","Noto Sans SC","Source Han Sans SC",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --serif:"Source Han Serif SC","Songti SC","SimSun",Georgia,serif;
+  --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  --shadow:0 18px 48px rgba(31,48,75,.10);
+  --shadow-soft:0 8px 24px rgba(31,48,75,.06);
+  --radius:20px;
+  --max:1320px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;color:var(--ink);font-family:var(--sans);
+  background:
+    radial-gradient(1000px 620px at 6% -10%,rgba(226,90,44,.09),transparent 64%),
+    radial-gradient(900px 560px at 98% 2%,rgba(65,120,181,.08),transparent 66%),
+    linear-gradient(rgba(255,255,255,.62),rgba(255,255,255,.62)),
+    repeating-linear-gradient(0deg,rgba(76,101,135,.042) 0 1px,transparent 1px 34px),
+    repeating-linear-gradient(90deg,rgba(76,101,135,.042) 0 1px,transparent 1px 34px),
+    var(--paper);
+  min-height:100vh;
+}
+a{color:inherit;text-decoration:none}
+button,input{font:inherit}
+button{cursor:pointer}
+.wrap{width:min(calc(100% - 44px),var(--max));margin:0 auto}
+.topbar{position:sticky;top:0;z-index:30;background:rgba(244,247,251,.86);backdrop-filter:blur(18px);border-bottom:1px solid rgba(220,228,239,.82)}
+.topbar-inner{min-height:70px;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:10px 0}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}
+.brand-mark{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(145deg,#1b2c44,#2a4262);color:#fff;font-family:var(--serif);font-size:22px;box-shadow:0 8px 18px rgba(23,35,55,.18);flex:none}
+.brand b{display:block;font-size:14.5px;color:#1b2c44;letter-spacing:.04em}
+.brand small{display:block;margin-top:2px;color:#8997a8;font-size:9.5px;letter-spacing:.16em;text-transform:uppercase}
+.topnav{display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.topnav a{font-size:11.5px;color:#63738a;padding:7px 10px;border-radius:9px;transition:background .2s,color .2s}
+.topnav a:hover{background:#fff;color:#1f3048;box-shadow:0 4px 12px rgba(31,48,75,.06)}
+.topnav .tag{color:var(--accent-deep);background:var(--accent-soft);font-weight:700;padding:6px 10px}
+
+.hero{display:grid;grid-template-columns:minmax(0,1.16fr) minmax(330px,.74fr);gap:44px;align-items:center;padding:44px 0 28px}
+.hero-copy{min-width:0}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.13em;font-weight:700;color:#8d5b33}
+.eyebrow::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 5px rgba(226,90,44,.10)}
+.hero h1{margin:15px 0 13px;font-size:clamp(38px,4.8vw,60px);line-height:1.12;letter-spacing:-.035em;font-weight:800;color:#162338}
+.hero h1 span{color:var(--accent);position:relative;white-space:nowrap}
+.hero h1 span::after{content:"";position:absolute;left:0;right:0;bottom:.05em;height:.13em;border-radius:99px;background:rgba(226,90,44,.18);z-index:-1}
+.hero-lead{max-width:690px;margin:0;color:#67778c;font-size:13.5px;line-height:1.95}
+.hero-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:17px}
+.hero-chips span{padding:5px 9px;border-radius:8px;background:#fff;border:1px solid #e1e8f2;color:#60728a;font-size:10.5px;font-weight:600}
+.hero-chips span:first-child{background:var(--accent-soft);border-color:#f3cfc2;color:var(--accent-deep)}
+
+.formula-plaque{border:1px solid #f0cfc3;background:linear-gradient(145deg,#fffaf7,#fff);border-radius:20px;padding:23px 22px;box-shadow:0 10px 30px rgba(31,48,75,.06);position:relative;overflow:hidden}
+.formula-plaque::after{content:"";position:absolute;right:-26px;top:-38px;width:132px;height:132px;border-radius:50%;background:rgba(226,90,44,.08)}
+.plaque-kicker{font-size:9.5px;letter-spacing:.16em;color:#a18a7b;font-weight:700;text-transform:uppercase}
+.plaque-eq{margin-top:12px;font-family:Georgia,"Times New Roman",serif;font-size:clamp(23px,2.9vw,31px);color:#1f3148;letter-spacing:.01em;white-space:nowrap}
+.plaque-eq b{color:var(--accent);font-weight:700}
+.plaque-note{margin:11px 0 0;font-size:11px;line-height:1.75;color:#81776f}
+.plaque-strip{display:flex;gap:7px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px dashed #edddd4}
+.plaque-strip span{padding:5px 8px;border-radius:7px;background:#fff4ee;color:#a84823;font-size:9.5px;font-weight:700}
+
+.workbench{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(310px,.64fr);gap:18px;align-items:start;padding-bottom:30px}
+.left-col{min-width:0;display:grid;gap:13px}
+.stage-card{background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
+.stage-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px 11px;border-bottom:1px solid #edf2f8;flex-wrap:wrap}
+.live{display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:700;color:#2c4058}
+.live i{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px rgba(226,90,44,.10)}
+.legend{display:flex;align-items:center;gap:11px;flex-wrap:wrap;color:#8a98a9;font-size:9.5px}
+.legend span{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.legend i{width:8px;height:8px;border-radius:50%;background:#e25a2c;display:inline-block}
+.legend i.ghost{background:transparent;border:1px dashed #aebdcd;border-radius:2px}
+.legend i.line{width:16px;height:2px;border-radius:2px;background:#ff9d55}
+.legend i.cm{background:transparent;border-left:2px dashed #d9716a;border-radius:0;width:2px;height:11px}
+.stage{position:relative;background:#0c1a28}
+.stage svg{display:block;width:100%;height:auto;aspect-ratio:1200/640}
+.stage-cap{display:flex;justify-content:space-between;gap:12px;padding:9px 15px 11px;border-top:1px solid #edf2f8;color:#8997a8;font-size:10px;line-height:1.6;flex-wrap:wrap}
+.stage-cap b{color:#596b82}
+
+.control-card{background:#fff;border:1px solid var(--line);border-radius:17px;box-shadow:var(--shadow-soft);padding:13px 15px 12px}
+.control-top{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.btn-play{border:0;border-radius:10px;background:var(--accent);color:#fff;height:36px;padding:0 15px;font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;gap:7px;box-shadow:0 6px 15px rgba(226,90,44,.20)}
+.btn-play.is-paused{background:#1b2c44;box-shadow:0 6px 15px rgba(27,44,68,.18)}
+.btn-ghost{border:1px solid #dbe4ef;border-radius:10px;background:#fff;color:#63748a;height:36px;padding:0 12px;font-size:11px;font-weight:600}
+.btn-ghost:hover{background:#f8fafc}
+.progress-box{display:flex;align-items:center;gap:8px;margin-left:4px;min-width:180px;flex:1}
+.progress-track{height:5px;border-radius:99px;background:#e9eef6;overflow:hidden;flex:1}
+.progress-fill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#f49a67,#e25a2c);transition:width .08s linear}
+.progress-num{font-family:var(--mono);font-size:10px;color:#7f8ea2;min-width:38px;text-align:right}
+.speed-box{display:flex;align-items:center;gap:7px;color:#75859a;font-size:10.5px;margin-left:auto}
+input[type=range]{--fill:50%;width:104px;height:20px;margin:0;appearance:none;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:99px;background:linear-gradient(90deg,var(--accent) 0 var(--fill),#dbe3ee var(--fill) 100%)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;margin-top:-5px;border-radius:50%;background:var(--accent);border:2px solid #fff;box-shadow:0 2px 7px rgba(226,90,44,.28)}
+input[type=range]::-moz-range-track{height:5px;border-radius:99px;background:#dbe3ee}
+input[type=range]::-moz-range-progress{height:5px;border-radius:99px;background:var(--accent)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--accent);border:2px solid #fff}
+.speed-box output{color:var(--accent-deep);font-weight:800;min-width:32px;font-variant-numeric:tabular-nums}
+
+.param-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-top:11px;margin-top:11px;border-top:1px dashed #edf2f8}
+.param-main{display:flex;align-items:center;gap:9px;flex-wrap:wrap;flex:1;min-width:240px}
+.param-main label{font-size:10.5px;color:#7a8b9f;font-weight:700;white-space:nowrap}
+.param-main input[type=range]{width:150px}
+.param-main output{color:var(--accent-deep);font-family:var(--mono);font-size:13px;font-weight:800;min-width:64px}
+.param-sub{display:flex;align-items:center;gap:7px;font-size:10px;color:#8695a7}
+.param-sub input[type=range]{width:86px}
+.param-sub output{color:#52657c;font-weight:800;font-family:var(--mono)}
+.param-hint{font-size:9.5px;color:#9aa7b5;margin-left:auto;white-space:nowrap}
+
+.check-card{background:#fff;border:1px solid var(--line);border-radius:17px;box-shadow:var(--shadow-soft);padding:13px 15px}
+.check-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px}
+.check-head h3{margin:0;font-size:11px;letter-spacing:.12em;color:#76879b;font-weight:800;text-transform:uppercase}
+.check-ok{font-size:9.5px;color:#2f8b6b;background:#eff8f4;border:1px solid #d5eee4;border-radius:99px;padding:4px 8px;white-space:nowrap;font-weight:700}
+.check-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.check-cell{background:#f8fafc;border:1px solid #edf2f8;border-radius:10px;padding:9px 10px}
+.check-cell span{display:block;font-size:9.5px;color:#8b99aa}
+.check-cell b{display:block;margin-top:4px;font-size:13px;color:#2d4058;font-variant-numeric:tabular-nums}
+.check-cell small{display:block;margin-top:2px;color:#9aa8b6;font-size:8.5px}
+.check-eq{margin-top:8px;text-align:center;font-family:Georgia,serif;font-size:12px;color:#7d8da0}
+
+.side-col{display:grid;gap:13px;min-width:0}
+.side-card{background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow-soft);padding:16px 17px}
+.side-kicker{font-size:9.5px;letter-spacing:.15em;color:#9aa7b5;font-weight:800;text-transform:uppercase}
+.side-card h3{margin:5px 0 11px;font-size:16px;letter-spacing:-.01em;color:#21334a}
+.side-card p{margin:0 0 10px;font-size:10.8px;line-height:1.8;color:#748397}
+.eq-box{margin:9px 0 10px;padding:12px 10px;border-radius:11px;background:#fbf8f6;border:1px solid #f2e3da;text-align:center;font-family:Georgia,serif;font-size:17px;color:#26394f}
+.eq-box b{color:var(--accent)}
+.eq-small{font-family:Georgia,serif;font-size:13px;color:#50647b;text-align:center;margin:7px 0 0}
+.mini-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}
+.mini{background:#f8fafc;border:1px solid #edf2f8;border-radius:9px;padding:8px 9px}
+.mini span{display:block;color:#96a3b2;font-size:9px}
+.mini b{display:block;margin-top:3px;color:#33485f;font-size:11.5px;font-variant-numeric:tabular-nums}
+.live-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.live-cell{background:#f8fafc;border:1px solid #edf2f8;border-radius:10px;padding:9px 10px}
+.live-cell span{display:block;font-size:9px;color:#93a1b1}
+.live-cell b{display:block;margin-top:4px;font-size:17px;color:#2c4058;font-variant-numeric:tabular-nums;line-height:1.1}
+.live-cell b small{font-size:9px;font-weight:600;color:#9aa7b5;margin-left:2px}
+.live-cell.highlight{border-color:#f3d4c6;background:#fff8f4}
+.live-cell.highlight b{color:var(--accent-deep)}
+.phase-row{display:flex;align-items:center;justify-content:space-between;margin-top:10px;padding-top:9px;border-top:1px dashed #e5ecf4;font-size:9.5px;color:#98a5b4;gap:8px}
+.phase-row b{color:#3a4f67;font-size:10.5px}
+.p-total{display:flex;align-items:center;justify-content:space-between;margin-top:9px;background:#f3f8f5;border:1px solid #dceedf;border-radius:9px;padding:8px 9px;font-size:10px;color:#5b7a6c}
+.p-total b{font-family:var(--mono);color:#2f8b6b;font-size:11px}
+.tips{padding-left:0;margin:0;list-style:none;display:grid;gap:9px}
+.tips li{display:flex;gap:8px;align-items:flex-start;font-size:10.5px;line-height:1.7;color:#7a899a}
+.tips li i{width:18px;height:18px;border-radius:6px;background:#fdf0e9;color:#b55b33;font-style:normal;display:grid;place-items:center;font-size:9px;font-weight:800;flex:none;margin-top:1px}
+.tips li b{color:#40536a}
+.nowrap{white-space:nowrap}
+
+footer{padding:24px 0 38px;color:#8997a8;font-size:10px;line-height:1.8}
+.foot-row{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;border-top:1px solid #dfe7f1;padding-top:17px}
+.foot-mark{display:flex;align-items:center;gap:8px}
+.foot-mark .mini{width:22px;height:22px;border-radius:7px;background:#1b2c44;color:#fff;display:grid;place-items:center;font-family:var(--serif);font-size:14px}
+.foot-mark strong{color:#56677d;font-size:10.8px}
+
+@media (max-width:1050px){
+  .hero{grid-template-columns:1fr;gap:22px}
+  .formula-plaque{max-width:600px}
+  .workbench{grid-template-columns:1fr}
+  .side-col{grid-template-columns:1fr 1fr}
+  .side-card:last-child{grid-column:1/-1}
+}
+@media (max-width:720px){
+  .wrap{width:min(calc(100% - 26px),var(--max))}
+  .topbar-inner{min-height:62px;gap:10px}
+  .topnav{display:none}
+  .hero{padding:28px 0 20px}
+  .hero h1{font-size:clamp(32px,10vw,48px)}
+  .hero-lead{font-size:12.5px}
+  .stage-head{align-items:flex-start}
+  .legend{display:none}
+  .control-top{gap:7px}
+  .progress-box{order:4;flex-basis:100%;margin-left:0}
+  .speed-box{margin-left:0}
+  .param-main{flex-basis:100%}
+  .param-main input[type=range]{flex:1;width:auto}
+  .param-hint{display:none}
+  .check-grid{grid-template-columns:1fr 1fr}
+  .check-cell:last-child{grid-column:1/-1}
+  .side-col{grid-template-columns:1fr}
+  .side-card:last-child{grid-column:auto}
+  .stage-cap{font-size:9px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+  html{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="index.html" aria-label="返回交互课件主页">
+      <span class="brand-mark" aria-hidden="true">Φ</span>
+      <span>
+        <b>EDU-546607</b>
+        <small>Momentum &amp; Curved Track</small>
+      </span>
+    </a>
+    <nav class="topnav" aria-label="页面导航">
+      <a href="#scene">动画演示</a>
+      <a href="#relation">关系推导</a>
+      <a href="#notes">观察提示</a>
+      <a class="tag" href="index.html">课件主页</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <div class="hero-copy">
+      <div class="eyebrow">动量守恒 · 圆弧板模型</div>
+      <h1>以 v₀ 冲上<br><span>圆弧板。</span></h1>
+      <p class="hero-lead">小球从左侧以初速度 v₀ 冲向静止的圆弧板，地面光滑。水平方向没有外力，系统总动量守恒；小球沿圆弧上滑，板被法向反作用力推向右侧。v₀ 足够大时，小球会冲出板顶、离开圆弧面，在空中做抛体运动。</p>
+      <div class="hero-chips">
+        <span>可调 v₀</span>
+        <span>水平动量守恒</span>
+        <span>光滑圆弧</span>
+        <span>可冲出板顶</span>
+        <span>可暂停 / 循环</span>
+      </div>
+    </div>
+    <aside class="formula-plaque">
+      <div class="plaque-kicker">Horizontal momentum</div>
+      <div class="plaque-eq"><i>m</i> v₀ = <i>m</i> v + <i>M</i> V</div>
+      <p class="plaque-note">初始板静止，总动量全部由小球提供。上滑过程中，球的水平速度减小，板获得向右的速度。</p>
+      <div class="plaque-strip"><span>地面光滑</span><span>无水平外力</span><span>质心匀速右移</span></div>
+    </aside>
+  </section>
+
+  <section class="workbench">
+    <div class="left-col">
+      <div class="stage-card">
+        <div class="stage-head">
+          <div class="live"><i></i>实时动画 · 小球冲上圆弧板（高速可飞出）</div>
+          <div class="legend">
+            <span><i></i>小球</span>
+            <span><i class="ghost"></i>初始位置</span>
+            <span><i class="line"></i>球心轨迹</span>
+            <span><i class="cm"></i>质心</span>
+          </div>
+        </div>
+        <div class="stage" id="scene">
+          <svg id="svgScene" viewBox="0 0 1200 640" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="小球以初速度冲上可水平滑动的圆弧板">
+            <defs>
+              <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#102235"/>
+                <stop offset="100%" stop-color="#07131f"/>
+              </linearGradient>
+              <linearGradient id="boardFill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#f7fafc"/>
+                <stop offset="100%" stop-color="#dfeaf4"/>
+              </linearGradient>
+              <linearGradient id="ballFill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#ffc37b"/>
+                <stop offset="100%" stop-color="#ee681f"/>
+              </linearGradient>
+              <pattern id="grid" width="36" height="36" patternUnits="userSpaceOnUse">
+                <path d="M36 0H0V36" fill="none" stroke="rgba(155,185,215,.13)" stroke-width="1"/>
+              </pattern>
+              <marker id="headOrange" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+                <path d="M0 0 7 3.5 0 7z" fill="#ff9d55"/>
+              </marker>
+              <marker id="headBlue" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+                <path d="M0 0 7 3.5 0 7z" fill="#72a9dc"/>
+              </marker>
+              <marker id="headDim" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+                <path d="M0 0 6 3 0 6z" fill="#ffb37b"/>
+              </marker>
+              <filter id="ballGlow" x="-70%" y="-70%" width="240%" height="240%">
+                <feDropShadow dx="0" dy="5" stdDeviation="8" flood-color="#ff8f43" flood-opacity=".34"/>
+              </filter>
+            </defs>
+
+            <rect x="0" y="0" width="1200" height="640" fill="url(#sky)"/>
+            <rect x="0" y="0" width="1200" height="640" fill="url(#grid)" opacity=".72"/>
+
+            <g id="world">
+            <g id="floor">
+              <rect x="42" y="500" width="1958" height="12" fill="#0c2839" opacity=".9"/>
+              <path d="M42 500H1990" stroke="#67cba5" stroke-width="2.4" opacity=".9"/>
+              <path d="M42 500H1990" stroke="#67cba5" stroke-width="9" opacity=".09"/>
+              <g stroke="#8fa8bd" stroke-width="1" opacity=".28">
+                <path d="M84 516l-18 22M146 516l-18 22M208 516l-18 22M270 516l-18 22M332 516l-18 22M394 516l-18 22M456 516l-18 22M518 516l-18 22M580 516l-18 22M642 516l-18 22M704 516l-18 22M766 516l-18 22M828 516l-18 22M890 516l-18 22M952 516l-18 22M1014 516l-18 22M1076 516l-18 22M1138 516l-18 22"/>
+              </g>
+              <text x="74" y="553" fill="#91a9bd" font-size="10" opacity=".76">光滑地面 · 水平方向无外力</text>
+            </g>
+            </g>
+
+            <g id="sceneLabels" font-family="'Microsoft YaHei','PingFang SC',sans-serif">
+              <text x="62" y="76" fill="#9fb4c9" font-size="11" opacity=".85">系统：小球 m + 圆弧板 M</text>
+              <text x="1135" y="76" text-anchor="end" fill="#8fb6d6" font-size="11" opacity=".9">水平动量守恒</text>
+              <text x="62" y="95" fill="#849cb2" font-size="9" opacity=".6">地面的支持力、重力竖直向下；水平合力为零</text>
+            </g>
+
+            <g id="world2">
+            <g id="initialGhost" opacity=".34">
+              <path d="M560 500 C659 500 740 421 740 320 H850 V500 Z" fill="none" stroke="#a9bdcf" stroke-width="1.4" stroke-dasharray="6 6"/>
+              <path d="M560 500 C659 500 740 421 740 320" fill="none" stroke="#a9bdcf" stroke-width="1.5" stroke-dasharray="5 6"/>
+              <circle cx="400" cy="486" r="14" fill="none" stroke="#ffb37b" stroke-width="1.3" stroke-dasharray="4 4"/>
+              <text x="386" y="461" fill="#9fb3c7" font-size="9.2">初始球心</text>
+              <text x="560" y="460" text-anchor="middle" fill="#9fb4c9" font-size="9.5" opacity=".7">初始板位置</text>
+            </g>
+
+            <g id="boardGroup">
+              <path id="boardBody" d="M560 500 C659 500 740 421 740 320 H850 V500 Z" fill="url(#boardFill)" stroke="#4b7fb5" stroke-width="2"/>
+              <path id="rampSurface" d="M560 500 C659 500 740 421 740 320" fill="none" stroke="#5b8fbe" stroke-width="4" opacity=".96"/>
+              <path d="M740 320H850" stroke="#5b8fbe" stroke-width="3" opacity=".9"/>
+              <path d="M560 500 C610 500 668 444 702 379" fill="none" stroke="#fff" stroke-width="1.4" opacity=".55"/>
+              <path d="M850 500V320" stroke="#4b7fb5" stroke-width="1.4" opacity=".6"/>
+              <text x="795" y="435" fill="#2c5989" font-size="25" font-family="Georgia,serif" font-style="italic">M</text>
+              <text x="755" y="303" fill="#8fb6d6" font-size="9.5" opacity=".9">光滑圆弧面</text>
+              <text x="592" y="487" fill="#8ea5ba" font-size="8.5" opacity=".7">R</text>
+              <g id="boardArrowGroup" opacity="0">
+                <path id="boardArrowLine" d="M0 0H44" fill="none" stroke="#72a9dc" stroke-width="2" stroke-linecap="round" marker-end="url(#headBlue)"/>
+                <text id="boardArrowText" x="22" y="-8" text-anchor="middle" fill="#8ab8e4" font-size="9.5">V板</text>
+              </g>
+            </g>
+
+            <path id="fullTrail" d="" fill="none" stroke="#ff9d55" stroke-width="2.6" stroke-dasharray="7 5" opacity=".34"/>
+            <path id="activeTrail" d="" fill="none" stroke="#ff9d55" stroke-width="3" stroke-linecap="round" opacity=".92"/>
+
+            <g id="cmGroup">
+              <line id="cmLine" x1="640" y1="60" x2="640" y2="500" stroke="#d9716a" stroke-width="1.4" stroke-dasharray="3 5" opacity=".8"/>
+              <path id="cmMarker" d="M0 0l6 6-6 6-6-6z" fill="#d9716a" transform="translate(640 150)"/>
+              <text id="cmLabel" x="640" y="51" text-anchor="middle" fill="#e08a81" font-size="10.2" font-weight="700">系统质心 · 匀速右移</text>
+            </g>
+
+            <g id="ballGroup" filter="url(#ballGlow)">
+              <circle r="14" fill="url(#ballFill)" stroke="#ffe1bd" stroke-width="1.5"/>
+              <circle cx="-4" cy="-5" r="4" fill="#fff3df" opacity=".72"/>
+              <text x="18" y="-2" fill="#ffd7b5" font-size="14" font-family="Georgia,serif" font-style="italic">m</text>
+            </g>
+
+            <g id="ballArrowGroup" opacity="0">
+              <path id="ballArrowLine" d="M0 0H34" fill="none" stroke="#ff9d55" stroke-width="2" stroke-linecap="round" marker-end="url(#headOrange)"/>
+              <text id="ballArrowText" x="17" y="-8" text-anchor="middle" fill="#ffb37b" font-size="9.5">v球x</text>
+            </g>
+
+            <g id="ballDim" opacity="0" font-family="'Microsoft YaHei','PingFang SC',sans-serif">
+              <path id="ballDimLine" d="" fill="none" stroke="#ff9d55" stroke-width="1.2" stroke-linecap="round" marker-start="url(#headDim)" marker-end="url(#headDim)"/>
+              <text id="ballDimText" x="500" y="604" text-anchor="middle" fill="#ffb37b" font-size="10.3">x球</text>
+            </g>
+            <g id="blockDim" opacity="0" font-family="'Microsoft YaHei','PingFang SC',sans-serif">
+              <path id="blockDimLine" d="" fill="none" stroke="#72a9dc" stroke-width="1.2" stroke-linecap="round" marker-start="url(#headBlue)" marker-end="url(#headBlue)"/>
+              <text id="blockDimText" x="660" y="556" text-anchor="middle" fill="#8ab8e4" font-size="10.3">x块</text>
+            </g>
+            </g>
+
+            <g id="stageFade" opacity="0">
+              <rect x="0" y="0" width="1200" height="640" fill="#07131f"/>
+            </g>
+          </svg>
+        </div>
+        <div class="stage-cap">
+          <span><b>模型：</b><i>m</i> 小球以 v₀ 冲上静止圆弧板，板可在光滑地面滑动；v₀ 足够大时小球冲出板顶，落回后继续下滑</span>
+          <span>虚线：初始板与初始球心；橙色线：球心轨迹</span>
+        </div>
+      </div>
+
+      <div class="control-card">
+        <div class="control-top">
+          <button class="btn-play" id="playBtn" aria-label="暂停动画"><span id="playIcon">❚❚</span><span id="playText">暂停</span></button>
+          <button class="btn-ghost" id="resetBtn">回到起点</button>
+          <div class="progress-box">
+            <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+            <span class="progress-num" id="progressNum">0%</span>
+          </div>
+          <div class="speed-box">
+            <label for="speedRange">速度</label>
+            <input id="speedRange" type="range" min="0.5" max="1.6" step="0.1" value="1" aria-label="播放速度">
+            <output id="speedValue">1.0×</output>
+          </div>
+        </div>
+        <div class="param-row">
+          <div class="param-main">
+            <label for="v0Range">初速度 v₀</label>
+            <input id="v0Range" type="range" min="1" max="8.5" step="0.1" value="4" aria-label="小球初速度">
+            <output id="v0Value">4.0 m/s</output>
+          </div>
+          <div class="param-sub">
+            <label for="ratioRange">M : m</label>
+            <input id="ratioRange" type="range" min="1.5" max="4" step="0.5" value="3" aria-label="圆弧板与小球质量比">
+            <output id="ratioValue">3.0 : 1</output>
+          </div>
+          <div class="param-hint">v₀ 越大，上滑越高；超过临界值会冲出板顶飞出</div>
+        </div>
+      </div>
+
+      <div class="check-card">
+        <div class="check-head">
+          <h3>Quick Check · 关键读数</h3>
+          <span class="check-ok" id="momentumCheck">动量守恒 · 已校验</span>
+        </div>
+        <div class="check-grid">
+          <div class="check-cell"><span>最大上升高度 Δh</span><b id="maxHeight">0.61 m</b><small id="maxHeightNote">球心比初始位置升高</small></div>
+          <div class="check-cell"><span>最大圆心角 θ</span><b id="maxAngle">50.9°</b><small id="maxAngleNote">从圆弧最低点量起</small></div>
+          <div class="check-cell"><span>质心速度 v_cm</span><b id="vcmValue">1.00 m/s</b><small>m v₀ / (M+m)</small></div>
+        </div>
+        <div class="check-eq" id="checkEq">m v₀ = m v + M V</div>
+      </div>
+    </div>
+
+    <aside class="side-col">
+      <section class="side-card" id="relation">
+        <div class="side-kicker">Key relation</div>
+        <h3>为什么板向右动？</h3>
+        <p>地面光滑，系统在水平方向不受外力。小球向右上方运动时，圆弧面对球的法向支持力有向左的分量；球对板的压力有向右的分量，因此板被推向右侧。</p>
+        <div class="eq-box"><i>m</i> v₀ = <i>m</i> v + <i>M</i> V</div>
+        <div class="eq-small">v<sub>cm</sub> = <i>m</i> v₀ / (<i>M</i>+<i>m</i>)</div>
+        <div class="mini-grid">
+          <div class="mini"><span>小球质量</span><b>m = 1.0 kg</b></div>
+          <div class="mini"><span>圆弧板质量</span><b id="massM">M = 3.0 kg</b></div>
+          <div class="mini"><span>圆弧半径</span><b>R = 1.80 m</b></div>
+          <div class="mini"><span>地面</span><b>光滑 · 无摩擦</b></div>
+        </div>
+      </section>
+
+      <section class="side-card">
+        <div class="side-kicker">Live observe</div>
+        <h3>实时观察</h3>
+        <div class="live-grid">
+          <div class="live-cell"><span>小球水平速度 v球x</span><b id="ballSpeed">4.00<small>m/s</small></b></div>
+          <div class="live-cell"><span>圆弧板速度 V板</span><b id="boardSpeed">0.00<small>m/s</small></b></div>
+          <div class="live-cell"><span>球心高度 h</span><b id="ballHeight">0.14<small>m</small></b></div>
+          <div class="live-cell highlight"><span>板位移 x块</span><b id="boardShift">0.00<small>m</small></b></div>
+        </div>
+        <div class="phase-row"><span>当前阶段</span><b id="phaseText">接近圆弧板</b></div>
+        <div class="p-total"><span>水平总动量 p总</span><b id="pTotal">4.00 N·s</b></div>
+      </section>
+
+      <section class="side-card" id="notes">
+        <div class="side-kicker">Observe &amp; think</div>
+        <h3>观察提示</h3>
+        <ul class="tips">
+          <li><i>1</i><p><b>先看方向：</b>球向右上滑，板也向右移；总动量方向始终向右。</p></li>
+          <li><i>2</i><p><b>再看速度：</b>上滑时球的水平速度减小，板的速度增大；最高点二者水平速度相同。</p></li>
+          <li><i>3</i><p><b>改变 v₀：</b>上滑高度、最大圆心角、板的总位移都会改变，但水平总动量不变。</p></li>
+          <li><i>4</i><p><b>改变 M：</b>板越重，板分到的速度越小，球的水平速度越接近初速度。</p></li>
+          <li><i>5</i><p><b>继续增大 v₀：</b>小球冲过板顶后离开圆弧面做抛体运动，落回圆弧后继续下滑；水平方向总动量仍然守恒。</p></li>
+        </ul>
+      </section>
+    </aside>
+  </section>
+
+  <footer>
+    <div class="foot-row">
+      <div class="foot-mark"><span class="mini">Φ</span><div><strong>EDU-546607 · 高中物理</strong><br>动量守恒 · 圆弧板模型</div></div>
+      <div>单文件 HTML · 可直接投影 · 支持暂停与参数调节</div>
+    </div>
+  </footer>
+</main>
+
+<script>
+(function(){
+  "use strict";
+
+  const $ = id => document.getElementById(id);
+  const clamp = (v,a,b) => Math.max(a, Math.min(b,v));
+  const m = 1.0;
+  const g = 9.8;
+  const R = 1.8;
+  const rb = 0.14;
+  const scale = 100;
+  const baseX = 560;
+  const floorY = 500;
+  const startX = 400;
+  const d = (baseX - startX) / scale;
+  const postT = 0.22;
+  const fadeT = 0.4;
+
+  const state = {
+    playing: true,
+    elapsed: 0,
+    lastTs: performance.now(),
+    speed: 1,
+    v0: 4.0,
+    ratio: 3.0,
+    model: null,
+    lastWidth: 0
+  };
+
+  function makeModel(){
+    const M = m * state.ratio;
+    const mu = m * M / (m + M);
+    const L = R - rb;
+    const hMaxRaw = (M / (M + m)) * state.v0 * state.v0 / (2 * g);
+    const canFly = hMaxRaw >= L;
+    const theta = canFly ? Math.PI / 2 : Math.acos(clamp(1 - hMaxRaw / L, 0.02, 0.985));
+    const uTop = canFly ? Math.sqrt(Math.max(0, state.v0 * state.v0 * M / (M + m) - 2 * g * L)) : 0;
+    const halfCycle = canFly ? 2 * theta * L / (state.v0 + uTop) : Math.PI * L * theta / state.v0;
+    const tContact = d / state.v0;
+    const shiftTop = (m / (m + M)) * (state.v0 * halfCycle - L);
+    const shiftEnd = (m / (m + M)) * state.v0 * halfCycle;
+    const vBoardTop = m * state.v0 / (m + M);
+    const flightT = canFly ? 2 * uTop / g : 0;
+    const vExit = ((m - M) / (m + M)) * state.v0;
+    const vBoardExit = (2 * m / (m + M)) * state.v0;
+    const shiftEntry = (m / (m + M)) * (state.v0 * (halfCycle + flightT) - L);
+    const shiftBottom = (m / (m + M)) * (state.v0 * (2 * halfCycle + flightT));
+    const tBottom = tContact + 2 * halfCycle + flightT;
+    const tTerminal = canFly ? tBottom + postT : tContact + halfCycle + postT;
+    return {M, mu, L, hMax: hMaxRaw, theta, halfCycle, tContact, shiftTop, shiftEnd,
+      vExit, vBoardExit, canFly, uTop, vBoardTop, flightT, shiftEntry, shiftBottom,
+      tBottom, tTerminal, total: tTerminal + fadeT};
+  }
+
+  function recompute(){
+    state.model = makeModel();
+    state.elapsed = 0;
+    state.lastWidth = 0;
+    $("massM").textContent = `M = ${state.model.M.toFixed(1)} kg`;
+    $("ratioValue").textContent = `${state.ratio.toFixed(1)} : 1`;
+    $("maxHeight").textContent = `${state.model.hMax.toFixed(2)} m`;
+    $("maxHeightNote").textContent = state.model.canFly ? "含飞出后的抛体上升高度" : "球心比初始位置升高";
+    $("maxAngle").textContent = `${(state.model.theta * 180 / Math.PI).toFixed(1)}°`;
+    $("maxAngleNote").textContent = state.model.canFly ? "到达板顶后离开圆弧面" : "从圆弧最低点量起";
+    $("vcmValue").textContent = `${(m * state.v0 / (m + state.model.M)).toFixed(2)} m/s`;
+    buildFullTrail();
+    render();
+  }
+
+  function motionAt(t){
+    const m0 = state.model;
+    const t0 = m0.tContact;
+    const T = m0.halfCycle;
+    if (t < t0){
+      return {phase:"approach", x: startX + state.v0 * t * scale,
+        y: floorY - rb * scale, boardX:0, vBall:state.v0, vBoard:0, phi:0, height:rb, tau:t};
+    }
+    if (t < t0 + T){
+      const tau = t - t0;
+      let phi, phiDot;
+      if (m0.canFly){
+        // 高速段：角速度从 v0/L 线性减到 uTop/L，端点速度与能量关系一致
+        const w0 = state.v0 / m0.L;
+        const w1 = m0.uTop / m0.L;
+        const alpha = (w1 - w0) / T;
+        phi = w0 * tau + 0.5 * alpha * tau * tau;
+        phiDot = w0 + alpha * tau;
+      } else {
+        phi = m0.theta * Math.sin(Math.PI * tau / T);
+        phiDot = m0.theta * Math.PI / T * Math.cos(Math.PI * tau / T);
+      }
+      const u = m0.L * phiDot;
+      const ux = u * Math.cos(phi);
+      const uy = u * Math.sin(phi);
+      const X = (m / (m + m0.M)) * (state.v0 * tau - m0.L * Math.sin(phi));
+      const vBoard = (m / (m + m0.M)) * (state.v0 - ux);
+      const vBall = vBoard + ux;
+      return {phase: tau < T * .5 ? "climb" : "descend",
+        x: baseX + X * scale + m0.L * Math.sin(phi) * scale,
+        y: floorY - (rb + m0.L * (1 - Math.cos(phi))) * scale,
+        boardX: X * scale, vBall, vBoard, vx:vBall, vy:uy, phi,
+        height: rb + m0.L * (1 - Math.cos(phi)), tau};
+    }
+    if (m0.canFly){
+      const tEntry = t0 + T + m0.flightT;
+      if (t < tEntry){
+        const tau = Math.min(t - (t0 + T), m0.flightT);
+        const xTop = baseX + m0.shiftTop * scale + m0.L * scale;
+        const yTop = floorY - (rb + m0.L) * scale;
+        const x = xTop + m0.vBoardTop * tau * scale;
+        const y = yTop - m0.uTop * tau * scale + 0.5 * g * tau * tau * scale;
+        return {phase: tau < m0.uTop / g ? "flyUp" : "flyDown",
+          x, y: Math.max(22, y), boardX: (m0.shiftTop + m0.vBoardTop * tau) * scale,
+          vBall:m0.vBoardTop, vBoard:m0.vBoardTop, vx:m0.vBoardTop,
+          vy:m0.uTop - g * tau, phi:Math.PI / 2, height:(floorY - y) / scale, tau};
+      }
+      const tBottom = tEntry + T;
+      if (t < tBottom){
+        const tau = t - tEntry;
+        const w0 = m0.uTop / m0.L;
+        const w1 = state.v0 / m0.L;
+        const alpha = (w1 - w0) / T;
+        const phi = Math.PI / 2 - (w0 * tau + 0.5 * alpha * tau * tau);
+        const phiDot = -(w0 + alpha * tau);
+        const u = m0.L * phiDot;
+        const ux = u * Math.cos(phi);
+        const uy = u * Math.sin(phi);
+        const X = (m / (m + m0.M)) * (state.v0 * (T + m0.flightT + tau) - m0.L * Math.sin(phi));
+        const vBoard = (m / (m + m0.M)) * (state.v0 - ux);
+        const vBall = vBoard + ux;
+        return {phase:"descend",
+          x: baseX + X * scale + m0.L * Math.sin(phi) * scale,
+          y: floorY - (rb + m0.L * (1 - Math.cos(phi))) * scale,
+          boardX: X * scale, vBall, vBoard, vx:vBall, vy:uy, phi,
+          height: rb + m0.L * (1 - Math.cos(phi)), tau};
+      }
+      const tau = t - tBottom;
+      const exitX = baseX + m0.shiftBottom * scale;
+      const bx = m0.shiftBottom * scale + m0.vBoardExit * tau * scale;
+      return {phase:"leave",
+        x: exitX + m0.vExit * tau * scale,
+        y: floorY - rb * scale,
+        boardX: bx, vBall:m0.vExit, vBoard:m0.vBoardExit, vx:m0.vExit, vy:0, phi:0, height:rb, tau};
+    }
+    const tau = t - (t0 + T);
+    const exitX = baseX + m0.shiftEnd * scale;
+    const bx = m0.shiftEnd * scale + m0.vBoardExit * tau * scale;
+    return {phase:"leave",
+      x: exitX + m0.vExit * tau * scale,
+      y: floorY - rb * scale,
+      boardX: bx, vBall:m0.vExit, vBoard:m0.vBoardExit, vx:m0.vExit, vy:0, phi:0, height:rb, tau};
+  }
+
+  function pathFrom(points){
+    return points.map((p,i)=>`${i===0?"M":"L"}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ");
+  }
+
+  function buildFullTrail(){
+    const pts = [];
+    const m0 = state.model;
+    const nPre = 16;
+    for (let i=0; i<=nPre; i++){
+      const p = motionAt(m0.tContact * i / nPre);
+      pts.push(p);
+    }
+    const nArc = 90;
+    for (let i=1; i<=nArc; i++){
+      const p = motionAt(m0.tContact + m0.halfCycle * i / nArc);
+      pts.push(p);
+    }
+    if (m0.canFly){
+      const nFly = 60;
+      const tEntry = m0.tContact + m0.halfCycle + m0.flightT;
+      for (let i=1; i<=nFly; i++){
+        const p = motionAt(m0.tContact + m0.halfCycle + m0.flightT * i / nFly);
+        pts.push(p);
+      }
+      const nDesc = 90;
+      for (let i=1; i<=nDesc; i++){
+        const p = motionAt(tEntry + m0.halfCycle * i / nDesc);
+        pts.push(p);
+      }
+      const nPost = 12;
+      for (let i=1; i<=nPost; i++){
+        const p = motionAt(tEntry + m0.halfCycle + postT * i / nPost);
+        pts.push(p);
+      }
+    }
+    $("fullTrail").setAttribute("d", pathFrom(pts));
+  }
+
+  function render(){
+    const m0 = state.model;
+    let t = state.elapsed;
+    if (t >= m0.total){
+      state.elapsed = 0;
+      t = 0;
+    }
+    const p = motionAt(Math.min(t, m0.tTerminal));
+    const fade = t > m0.tTerminal ? clamp((t - m0.tTerminal) / fadeT, 0, 1) : 0;
+    $("stageFade").setAttribute("opacity", fade.toFixed(2));
+
+    $("ballGroup").setAttribute("transform", `translate(${p.x.toFixed(2)} ${p.y.toFixed(2)})`);
+    $("boardGroup").setAttribute("transform", `translate(${p.boardX.toFixed(2)} 0)`);
+
+    const camX = Math.max(0, 850 + p.boardX - 1140);
+    $("world").setAttribute("transform", `translate(${(-camX).toFixed(2)} 0)`);
+    $("world2").setAttribute("transform", `translate(${(-camX).toFixed(2)} 0)`);
+
+    const cmX = (m * p.x + m0.M * (baseX + p.boardX + 170)) / (m + m0.M);
+    $("cmLine").setAttribute("x1", cmX.toFixed(1));
+    $("cmLine").setAttribute("x2", cmX.toFixed(1));
+    $("cmMarker").setAttribute("transform", `translate(${cmX.toFixed(1)} 150)`);
+    $("cmLabel").setAttribute("x", cmX.toFixed(1));
+
+    const movingBall = Math.abs(p.vBall) > 0.03;
+    $("ballArrowGroup").setAttribute("opacity", movingBall ? "1" : "0");
+    $("ballArrowGroup").setAttribute("transform", `translate(${p.x.toFixed(1)} ${(p.y-36).toFixed(1)})`);
+    $("ballArrowLine").setAttribute("d", p.vBall >= 0 ? "M0 0H34" : "M34 0H0");
+    $("ballArrowText").setAttribute("x", p.vBall >= 0 ? "17" : "17");
+
+    const movingBoard = Math.abs(p.vBoard) > 0.03;
+    $("boardArrowGroup").setAttribute("opacity", movingBoard ? "1" : "0");
+    $("boardArrowGroup").setAttribute("transform", `translate(${(baseX + p.boardX + 125).toFixed(1)} 292)`);
+    $("boardArrowLine").setAttribute("d", p.vBoard >= 0 ? "M0 0H44" : "M44 0H0");
+    $("boardArrowText").setAttribute("x", p.vBoard >= 0 ? "22" : "22");
+
+    const xBall = (p.x - startX) / scale;
+    const xBlock = p.boardX / scale;
+    const h = p.height;
+    $("ballSpeed").innerHTML = `${p.vBall.toFixed(2)}<small>m/s</small>`;
+    $("boardSpeed").innerHTML = `${p.vBoard.toFixed(2)}<small>m/s</small>`;
+    $("ballHeight").innerHTML = `${h.toFixed(2)}<small>m</small>`;
+    $("boardShift").innerHTML = `${xBlock.toFixed(2)}<small>m</small>`;
+    $("pTotal").textContent = `${(m * state.v0).toFixed(2)} N·s`;
+
+    $("ballDim").setAttribute("opacity", Math.abs(xBall) > 0.03 ? "1" : "0");
+    $("ballDimLine").setAttribute("d", `M${startX} 590 H${p.x.toFixed(1)}`);
+    $("ballDimText").setAttribute("x", ((startX + p.x) / 2).toFixed(1));
+    $("ballDimText").textContent = `x球 = ${xBall.toFixed(2)} m`;
+
+    $("blockDim").setAttribute("opacity", xBlock > 0.03 ? "1" : "0");
+    $("blockDimLine").setAttribute("d", `M${baseX} 540 H${(baseX + p.boardX).toFixed(1)}`);
+    $("blockDimText").setAttribute("x", ((baseX + baseX + p.boardX) / 2).toFixed(1));
+    $("blockDimText").textContent = `x块 = ${xBlock.toFixed(2)} m`;
+
+    let phaseText = "接近圆弧板";
+    if (p.phase === "climb") phaseText = "沿圆弧上滑";
+    if (p.phase === "descend") phaseText = m0.canFly ? "落回圆弧 · 下滑" : "沿圆弧回落";
+    if (p.phase === "leave") phaseText = "离开圆弧板";
+    if (p.phase === "flyUp") phaseText = "冲出板顶 · 空中上升";
+    if (p.phase === "flyDown") phaseText = "空中最高点后下落";
+    if (p.tau !== undefined && p.phase !== "approach" && p.phase !== "leave" && p.phase !== "flyUp" && p.phase !== "flyDown"){
+      if (m0.canFly && Math.abs(p.phi - Math.PI / 2) < 0.03) phaseText = "到达板顶 · 即将飞出";
+      if (!m0.canFly && Math.abs(p.phi - m0.theta) < 0.008 && Math.abs(p.vBall - p.vBoard) < 0.03) phaseText = "最高点 · 相对静止";
+    }
+    $("phaseText").textContent = phaseText;
+
+    const progress = clamp(t / m0.tTerminal, 0, 1);
+    $("progressFill").style.width = `${(progress * 100).toFixed(1)}%`;
+    $("progressNum").textContent = `${Math.round(progress * 100)}%`;
+
+    const activePts = [];
+    const n = 90;
+    for (let i=0; i<=n; i++){
+      const tt = t * i / n;
+      const pp = motionAt(Math.min(tt, m0.tTerminal));
+      activePts.push({x:pp.x, y:pp.y});
+    }
+    $("activeTrail").setAttribute("d", pathFrom(activePts));
+
+    const playing = state.playing;
+    const btn = $("playBtn");
+    btn.classList.toggle("is-paused", !playing);
+    $("playIcon").textContent = playing ? "❚❚" : "▶";
+    $("playText").textContent = playing ? "暂停" : "继续";
+    $("playBtn").setAttribute("aria-label", playing ? "暂停动画" : "继续动画");
+  }
+
+  function setPlaying(playing){
+    state.playing = playing;
+    state.lastTs = performance.now();
+    render();
+  }
+
+  function tick(ts){
+    const dt = Math.min(0.06, (ts - state.lastTs) / 1000);
+    state.lastTs = ts;
+    if (state.playing){
+      state.elapsed += dt * state.speed;
+      render();
+    }
+    requestAnimationFrame(tick);
+  }
+
+  $("playBtn").addEventListener("click", () => setPlaying(!state.playing));
+  $("resetBtn").addEventListener("click", () => {
+    state.elapsed = 0;
+    render();
+    setPlaying(false);
+  });
+  $("v0Range").addEventListener("input", e => {
+    state.v0 = Number(e.target.value);
+    $("v0Value").textContent = `${state.v0.toFixed(1)} m/s`;
+    e.target.style.setProperty("--fill", `${((state.v0 - 1) / 7.5) * 100}%`);
+    recompute();
+  });
+  $("ratioRange").addEventListener("input", e => {
+    state.ratio = Number(e.target.value);
+    e.target.style.setProperty("--fill", `${((state.ratio - 1.5) / 2.5) * 100}%`);
+    recompute();
+  });
+  $("speedRange").addEventListener("input", e => {
+    state.speed = Number(e.target.value);
+    $("speedValue").textContent = `${state.speed.toFixed(1)}×`;
+    e.target.style.setProperty("--fill", `${((state.speed - 0.5) / 1.1) * 100}%`);
+  });
+  document.addEventListener("keydown", e => {
+    if (e.code === "Space" && !["INPUT","BUTTON"].includes(document.activeElement.tagName)){
+      e.preventDefault();
+      setPlaying(!state.playing);
+    }
+  });
+
+  $("v0Range").style.setProperty("--fill", "40%");
+  $("ratioRange").style.setProperty("--fill", "60%");
+  $("speedRange").style.setProperty("--fill", "45%");
+
+  const params = new URLSearchParams(window.location.search);
+  const presetV0 = Number(params.get("v0"));
+  const presetRatio = Number(params.get("ratio"));
+  if (params.has("v0") && Number.isFinite(presetV0)) state.v0 = clamp(presetV0, 1, 8.5);
+  if (params.has("ratio") && Number.isFinite(presetRatio)) state.ratio = clamp(presetRatio, 1.5, 4);
+  $("v0Range").value = state.v0.toFixed(1);
+  $("ratioRange").value = state.ratio.toFixed(1);
+  $("v0Range").style.setProperty("--fill", `${((state.v0 - 1) / 7.5) * 100}%`);
+  $("ratioRange").style.setProperty("--fill", `${((state.ratio - 1.5) / 2.5) * 100}%`);
+  $("v0Value").textContent = `${state.v0.toFixed(1)} m/s`;
+
+  recompute();
+  const debugT = Number(new URLSearchParams(window.location.search).get("t"));
+  if (Number.isFinite(debugT) && debugT >= 0){
+    state.elapsed = debugT;
+    state.playing = false;
+  }
+  render();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
