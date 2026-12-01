@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>小球冲上圆弧轨道 · 动量守恒人船模型</title>
+<title>小球以 v₀ 冲上圆弧板 · 动量守恒</title>
 <style>
 :root{
   --ink:#172337;
@@ -20,22 +20,23 @@
   --blue-deep:#285487;
   --blue-soft:#e9f1fb;
   --green:#2f8b6b;
-  --red:#d94b47;
-  --sans:"Microsoft YaHei","PingFang SC","Noto Sans SC","Source Han Sans SC",system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --red:#c9504b;
+  --sans:"Microsoft YaHei","PingFang SC","Noto Sans SC","Source Han Sans SC",system-ui,-apple-system,"Segoe UI",sans-serif;
   --serif:"Source Han Serif SC","Songti SC","SimSun",Georgia,serif;
+  --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
   --shadow:0 18px 48px rgba(31,48,75,.10);
   --shadow-soft:0 8px 24px rgba(31,48,75,.06);
   --radius:20px;
-  --max:1280px;
+  --max:1320px;
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{
   margin:0;color:var(--ink);font-family:var(--sans);
   background:
-    radial-gradient(1000px 600px at 7% -8%,rgba(226,90,44,.09),transparent 64%),
-    radial-gradient(900px 560px at 98% 4%,rgba(65,120,181,.09),transparent 66%),
-    linear-gradient(rgba(255,255,255,.65),rgba(255,255,255,.65)),
+    radial-gradient(1000px 620px at 6% -10%,rgba(226,90,44,.09),transparent 64%),
+    radial-gradient(900px 560px at 98% 2%,rgba(65,120,181,.08),transparent 66%),
+    linear-gradient(rgba(255,255,255,.62),rgba(255,255,255,.62)),
     repeating-linear-gradient(0deg,rgba(76,101,135,.042) 0 1px,transparent 1px 34px),
     repeating-linear-gradient(90deg,rgba(76,101,135,.042) 0 1px,transparent 1px 34px),
     var(--paper);
@@ -45,165 +46,156 @@ a{color:inherit;text-decoration:none}
 button,input{font:inherit}
 button{cursor:pointer}
 .wrap{width:min(calc(100% - 44px),var(--max));margin:0 auto}
-
-.topbar{position:sticky;top:0;z-index:30;background:rgba(244,247,251,.84);backdrop-filter:blur(18px);border-bottom:1px solid rgba(220,228,239,.82)}
+.topbar{position:sticky;top:0;z-index:30;background:rgba(244,247,251,.86);backdrop-filter:blur(18px);border-bottom:1px solid rgba(220,228,239,.82)}
 .topbar-inner{min-height:70px;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:10px 0}
 .brand{display:flex;align-items:center;gap:11px;min-width:0}
 .brand-mark{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(145deg,#1b2c44,#2a4262);color:#fff;font-family:var(--serif);font-size:22px;box-shadow:0 8px 18px rgba(23,35,55,.18);flex:none}
 .brand b{display:block;font-size:14.5px;color:#1b2c44;letter-spacing:.04em}
 .brand small{display:block;margin-top:2px;color:#8997a8;font-size:9.5px;letter-spacing:.16em;text-transform:uppercase}
-.topnav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.topnav{display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:flex-end}
 .topnav a{font-size:11.5px;color:#63738a;padding:7px 10px;border-radius:9px;transition:background .2s,color .2s}
 .topnav a:hover{background:#fff;color:#1f3048;box-shadow:0 4px 12px rgba(31,48,75,.06)}
 .topnav .tag{color:var(--accent-deep);background:var(--accent-soft);font-weight:700;padding:6px 10px}
 
-.hero{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(310px,.78fr);gap:42px;align-items:center;padding:48px 0 28px}
+.hero{display:grid;grid-template-columns:minmax(0,1.16fr) minmax(330px,.74fr);gap:44px;align-items:center;padding:44px 0 28px}
 .hero-copy{min-width:0}
 .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.13em;font-weight:700;color:#8d5b33}
 .eyebrow::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 5px rgba(226,90,44,.10)}
-.hero h1{margin:16px 0 13px;font-size:clamp(37px,4.8vw,59px);line-height:1.13;letter-spacing:-.03em;font-weight:800;color:#162338}
+.hero h1{margin:15px 0 13px;font-size:clamp(38px,4.8vw,60px);line-height:1.12;letter-spacing:-.035em;font-weight:800;color:#162338}
 .hero h1 span{color:var(--accent);position:relative;white-space:nowrap}
-.hero h1 span::after{content:"";position:absolute;left:0;right:0;bottom:.06em;height:.14em;border-radius:99px;background:rgba(226,90,44,.20);z-index:-1}
-.hero-lead{max-width:650px;margin:0;color:#67778c;font-size:14px;line-height:1.95}
-.hero-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:18px}
+.hero h1 span::after{content:"";position:absolute;left:0;right:0;bottom:.05em;height:.13em;border-radius:99px;background:rgba(226,90,44,.18);z-index:-1}
+.hero-lead{max-width:690px;margin:0;color:#67778c;font-size:13.5px;line-height:1.95}
+.hero-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:17px}
 .hero-chips span{padding:5px 9px;border-radius:8px;background:#fff;border:1px solid #e1e8f2;color:#60728a;font-size:10.5px;font-weight:600}
 .hero-chips span:first-child{background:var(--accent-soft);border-color:#f3cfc2;color:var(--accent-deep)}
 
-.formula-plaque{border:1px solid #f0cfc3;background:linear-gradient(145deg,#fffaf7,#fff);border-radius:20px;padding:22px 22px;box-shadow:0 10px 30px rgba(31,48,75,.06);position:relative;overflow:hidden}
-.formula-plaque::after{content:"";position:absolute;right:-30px;top:-40px;width:130px;height:130px;border-radius:50%;background:rgba(226,90,44,.08)}
+.formula-plaque{border:1px solid #f0cfc3;background:linear-gradient(145deg,#fffaf7,#fff);border-radius:20px;padding:23px 22px;box-shadow:0 10px 30px rgba(31,48,75,.06);position:relative;overflow:hidden}
+.formula-plaque::after{content:"";position:absolute;right:-26px;top:-38px;width:132px;height:132px;border-radius:50%;background:rgba(226,90,44,.08)}
 .plaque-kicker{font-size:9.5px;letter-spacing:.16em;color:#a18a7b;font-weight:700;text-transform:uppercase}
-.plaque-eq{margin-top:12px;font-family:Georgia,"Times New Roman",serif;font-size:clamp(24px,3vw,32px);color:#1f3148;letter-spacing:.02em;white-space:nowrap}
+.plaque-eq{margin-top:12px;font-family:Georgia,"Times New Roman",serif;font-size:clamp(23px,2.9vw,31px);color:#1f3148;letter-spacing:.01em;white-space:nowrap}
 .plaque-eq b{color:var(--accent);font-weight:700}
-.plaque-note{margin:10px 0 0;font-size:11.5px;line-height:1.75;color:#81776f}
-.plaque-strip{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px;padding-top:13px;border-top:1px dashed #edddd4}
+.plaque-note{margin:11px 0 0;font-size:11px;line-height:1.75;color:#81776f}
+.plaque-strip{display:flex;gap:7px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px dashed #edddd4}
 .plaque-strip span{padding:5px 8px;border-radius:7px;background:#fff4ee;color:#a84823;font-size:9.5px;font-weight:700}
 
-.layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(330px,.74fr);gap:18px;align-items:start}
-.stage-card{min-width:0;background:#fff;border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow);overflow:hidden}
-.stage-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:18px 20px 14px}
-.stage-head .kicker{font-size:9.5px;letter-spacing:.15em;color:#a0aabb;font-weight:700;text-transform:uppercase}
-.stage-head h2{margin:4px 0 0;font-size:17px;letter-spacing:-.01em;color:#1c2d44}
-.stage-head p{margin:5px 0 0;color:#8795a5;font-size:10.8px;line-height:1.65}
-.legend{display:flex;align-items:center;gap:11px;flex-wrap:wrap;justify-content:flex-end;padding-top:3px}
-.legend span{display:inline-flex;align-items:center;gap:5px;font-size:10px;color:#7d8b9d;white-space:nowrap}
-.dot{width:7px;height:7px;border-radius:50%;display:inline-block}
-.dot.ball{background:var(--accent);box-shadow:0 0 0 3px rgba(226,90,44,.12)}
-.dot.cart{background:var(--blue)}
-.dot.trail{background:var(--accent);border-radius:2px;transform:rotate(-25deg)}
-.dot.cm{background:var(--red);border-radius:2px}
-.stage-wrap{position:relative;margin:0 12px;border-radius:16px;overflow:hidden;background:#0b1727;box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)}
-.stage-wrap::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 80px rgba(0,0,0,.32);border-radius:16px}
-#scene{display:block;width:100%;height:auto;aspect-ratio:1100/620}
-.caption{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:11px 20px 0;color:#8896a6;font-size:10.5px}
-.caption b{color:#475a72}
-.caption .sep{width:1px;height:10px;background:#dbe3ee}
-.transport{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:12px 20px 13px}
-.btn{height:38px;padding:0 14px;border-radius:10px;border:1px solid transparent;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:transform .2s,box-shadow .2s,background .2s}
-.btn-play{background:#1b2c44;color:#fff;border-color:#1b2c44;box-shadow:0 8px 18px rgba(27,44,68,.16)}
-.btn-play:hover{transform:translateY(-1px);box-shadow:0 11px 22px rgba(27,44,68,.20)}
-.btn-play.is-paused{background:var(--accent);border-color:var(--accent);box-shadow:0 8px 18px rgba(226,90,44,.20)}
-.btn-ghost{background:#fff;border-color:#dce5f0;color:#53667e}
-.btn-ghost:hover{border-color:#c7d4e4;box-shadow:0 6px 14px rgba(31,48,75,.06)}
-.progress-chip{padding:7px 10px;border-radius:9px;background:#f6f9fc;border:1px solid #e7edf5;color:#8290a1;font-size:10.5px}
-.progress-chip b{color:#3c4e66;font-variant-numeric:tabular-nums}
-.speed-box{margin-left:auto;display:flex;align-items:center;gap:8px;color:#75859a;font-size:10.5px}
-input[type=range]{--fill:50%;width:104px;height:22px;margin:0;appearance:none;background:transparent;cursor:pointer}
+.workbench{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(310px,.64fr);gap:18px;align-items:start;padding-bottom:30px}
+.left-col{min-width:0;display:grid;gap:13px}
+.stage-card{background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
+.stage-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px 11px;border-bottom:1px solid #edf2f8;flex-wrap:wrap}
+.live{display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:700;color:#2c4058}
+.live i{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px rgba(226,90,44,.10)}
+.legend{display:flex;align-items:center;gap:11px;flex-wrap:wrap;color:#8a98a9;font-size:9.5px}
+.legend span{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.legend i{width:8px;height:8px;border-radius:50%;background:#e25a2c;display:inline-block}
+.legend i.ghost{background:transparent;border:1px dashed #aebdcd;border-radius:2px}
+.legend i.line{width:16px;height:2px;border-radius:2px;background:#ff9d55}
+.legend i.cm{background:transparent;border-left:2px dashed #d9716a;border-radius:0;width:2px;height:11px}
+.stage{position:relative;background:#0c1a28}
+.stage svg{display:block;width:100%;height:auto;aspect-ratio:1200/640}
+.stage-cap{display:flex;justify-content:space-between;gap:12px;padding:9px 15px 11px;border-top:1px solid #edf2f8;color:#8997a8;font-size:10px;line-height:1.6;flex-wrap:wrap}
+.stage-cap b{color:#596b82}
+
+.control-card{background:#fff;border:1px solid var(--line);border-radius:17px;box-shadow:var(--shadow-soft);padding:13px 15px 12px}
+.control-top{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.btn-play{border:0;border-radius:10px;background:var(--accent);color:#fff;height:36px;padding:0 15px;font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;gap:7px;box-shadow:0 6px 15px rgba(226,90,44,.20)}
+.btn-play.is-paused{background:#1b2c44;box-shadow:0 6px 15px rgba(27,44,68,.18)}
+.btn-ghost{border:1px solid #dbe4ef;border-radius:10px;background:#fff;color:#63748a;height:36px;padding:0 12px;font-size:11px;font-weight:600}
+.btn-ghost:hover{background:#f8fafc}
+.progress-box{display:flex;align-items:center;gap:8px;margin-left:4px;min-width:180px;flex:1}
+.progress-track{height:5px;border-radius:99px;background:#e9eef6;overflow:hidden;flex:1}
+.progress-fill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#f49a67,#e25a2c);transition:width .08s linear}
+.progress-num{font-family:var(--mono);font-size:10px;color:#7f8ea2;min-width:38px;text-align:right}
+.speed-box{display:flex;align-items:center;gap:7px;color:#75859a;font-size:10.5px;margin-left:auto}
+input[type=range]{--fill:50%;width:104px;height:20px;margin:0;appearance:none;background:transparent;cursor:pointer}
 input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:99px;background:linear-gradient(90deg,var(--accent) 0 var(--fill),#dbe3ee var(--fill) 100%)}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;margin-top:-5px;border-radius:50%;background:var(--accent);border:2px solid #fff;box-shadow:0 2px 7px rgba(226,90,44,.28)}
 input[type=range]::-moz-range-track{height:5px;border-radius:99px;background:#dbe3ee}
 input[type=range]::-moz-range-progress{height:5px;border-radius:99px;background:var(--accent)}
 input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--accent);border:2px solid #fff}
-.speed-box output{color:var(--accent-deep);font-weight:800;min-width:33px;font-variant-numeric:tabular-nums}
-.progress-bar{height:4px;background:#edf2f8;margin:0 20px 15px;border-radius:99px;overflow:hidden}
-.progress-fill{height:100%;width:0;background:linear-gradient(90deg,#f08d62,var(--accent));border-radius:99px;transition:width .08s linear}
+.speed-box output{color:var(--accent-deep);font-weight:800;min-width:32px;font-variant-numeric:tabular-nums}
 
-.side{display:flex;flex-direction:column;gap:14px;min-width:0}
-.card{background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow-soft);padding:18px 18px 16px}
-.card-eyebrow{font-size:9.5px;letter-spacing:.14em;color:#9aa7b7;font-weight:700;text-transform:uppercase}
-.card-title{margin:5px 0 0;font-size:17px;letter-spacing:-.015em;color:#1d2e44;line-height:1.35}
-.security{margin-top:12px;padding:10px 11px;border-radius:10px;background:#f7f9fc;border:1px solid #edf2f8;color:#6f8093;font-size:10.5px;line-height:1.7}
-.security b{color:#33465e}
-.equation{margin:15px 0 10px;text-align:center;font-family:Georgia,"Times New Roman",serif;font-size:24px;color:#1e324a;letter-spacing:.01em}
-.equation b{color:var(--accent);font-weight:700}
-.equation small{font-size:12px;font-family:var(--sans);color:#8290a1;margin-left:4px}
-.eq-note{margin:0;text-align:center;color:#8492a4;font-size:10.7px;line-height:1.7}
-.divider{height:1px;background:#edf2f8;margin:14px 0 12px}
-.relationship{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
-.rel-item{padding:9px 10px;border-radius:9px;background:#fff8f4;border:1px solid #f5ddd2;text-align:center}
-.rel-item span{display:block;font-size:9.5px;color:#a67760}
-.rel-item b{display:block;margin-top:3px;color:#a33d1d;font-size:15px;font-family:Georgia,serif;font-variant-numeric:tabular-nums}
-.param-list{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:13px}
-.param{padding:8px 9px;border-radius:9px;background:#f7f9fc;border:1px solid #edf2f8;min-width:0}
-.param span{display:block;font-size:9.8px;color:#8b98a8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.param b{display:block;margin-top:2px;font-size:11.5px;color:#2d4058;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.param-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-top:11px;margin-top:11px;border-top:1px dashed #edf2f8}
+.param-main{display:flex;align-items:center;gap:9px;flex-wrap:wrap;flex:1;min-width:240px}
+.param-main label{font-size:10.5px;color:#7a8b9f;font-weight:700;white-space:nowrap}
+.param-main input[type=range]{width:150px}
+.param-main output{color:var(--accent-deep);font-family:var(--mono);font-size:13px;font-weight:800;min-width:64px}
+.param-sub{display:flex;align-items:center;gap:7px;font-size:10px;color:#8695a7}
+.param-sub input[type=range]{width:86px}
+.param-sub output{color:#52657c;font-weight:800;font-family:var(--mono)}
+.param-hint{font-size:9.5px;color:#9aa7b5;margin-left:auto;white-space:nowrap}
 
-.metric-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
-.metric{padding:10px 10px 9px;border-radius:10px;background:#f7f9fc;border:1px solid #edf2f8}
-.metric span{display:block;font-size:9.8px;color:#8896a7;white-space:nowrap}
-.metric b{display:flex;align-items:baseline;gap:3px;margin-top:3px;font-size:21px;line-height:1;color:#243850;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
-.metric b small{font-size:10px;font-weight:600;color:#8a98aa;margin-left:3px;letter-spacing:0}
-.metric.ball b{color:var(--accent-deep)}
-.metric.cart b{color:var(--blue-deep)}
-.phase-line{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;padding-top:10px;border-top:1px dashed #e4ebf4;font-size:10.5px;color:#8997a8}
-.phase-line b{color:#33475f;font-size:11px}
-.observe{margin-top:10px;padding:10px 11px;border-radius:10px;background:#fffaf7;border:1px solid #f2dfd6;display:flex;gap:8px;align-items:flex-start}
-.observe .mark{width:17px;height:17px;border-radius:50%;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent-deep);font-size:10px;font-weight:800;flex:none;margin-top:1px}
-.observe p{margin:0;color:#76685f;font-size:10.6px;line-height:1.7}
-.observe p b{color:#9d4728}
+.check-card{background:#fff;border:1px solid var(--line);border-radius:17px;box-shadow:var(--shadow-soft);padding:13px 15px}
+.check-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px}
+.check-head h3{margin:0;font-size:11px;letter-spacing:.12em;color:#76879b;font-weight:800;text-transform:uppercase}
+.check-ok{font-size:9.5px;color:#2f8b6b;background:#eff8f4;border:1px solid #d5eee4;border-radius:99px;padding:4px 8px;white-space:nowrap;font-weight:700}
+.check-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.check-cell{background:#f8fafc;border:1px solid #edf2f8;border-radius:10px;padding:9px 10px}
+.check-cell span{display:block;font-size:9.5px;color:#8b99aa}
+.check-cell b{display:block;margin-top:4px;font-size:13px;color:#2d4058;font-variant-numeric:tabular-nums}
+.check-cell small{display:block;margin-top:2px;color:#9aa8b6;font-size:8.5px}
+.check-eq{margin-top:8px;text-align:center;font-family:Georgia,serif;font-size:12px;color:#7d8da0}
 
-.ratio-control{display:flex;align-items:center;gap:9px;margin-top:11px}
-.ratio-control label{font-size:10.5px;color:#6f8094;font-weight:700;white-space:nowrap}
-.ratio-control input{flex:1;width:auto;min-width:0}
-.ratio-control output{font-size:11.5px;color:var(--accent-deep);font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
-.ratio-stat{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px}
-.ratio-stat div{padding:8px 9px;border-radius:9px;background:#f7f9fc;border:1px solid #edf2f8}
-.ratio-stat span{display:block;font-size:9.5px;color:#8a98a9}
-.ratio-stat b{display:block;margin-top:2px;font-size:11.5px;color:#30445d;font-variant-numeric:tabular-nums}
-.ratio-note{margin:9px 0 0;color:#8190a2;font-size:10.3px;line-height:1.65}
+.side-col{display:grid;gap:13px;min-width:0}
+.side-card{background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow-soft);padding:16px 17px}
+.side-kicker{font-size:9.5px;letter-spacing:.15em;color:#9aa7b5;font-weight:800;text-transform:uppercase}
+.side-card h3{margin:5px 0 11px;font-size:16px;letter-spacing:-.01em;color:#21334a}
+.side-card p{margin:0 0 10px;font-size:10.8px;line-height:1.8;color:#748397}
+.eq-box{margin:9px 0 10px;padding:12px 10px;border-radius:11px;background:#fbf8f6;border:1px solid #f2e3da;text-align:center;font-family:Georgia,serif;font-size:17px;color:#26394f}
+.eq-box b{color:var(--accent)}
+.eq-small{font-family:Georgia,serif;font-size:13px;color:#50647b;text-align:center;margin:7px 0 0}
+.mini-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}
+.mini{background:#f8fafc;border:1px solid #edf2f8;border-radius:9px;padding:8px 9px}
+.mini span{display:block;color:#96a3b2;font-size:9px}
+.mini b{display:block;margin-top:3px;color:#33485f;font-size:11.5px;font-variant-numeric:tabular-nums}
+.live-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.live-cell{background:#f8fafc;border:1px solid #edf2f8;border-radius:10px;padding:9px 10px}
+.live-cell span{display:block;font-size:9px;color:#93a1b1}
+.live-cell b{display:block;margin-top:4px;font-size:17px;color:#2c4058;font-variant-numeric:tabular-nums;line-height:1.1}
+.live-cell b small{font-size:9px;font-weight:600;color:#9aa7b5;margin-left:2px}
+.live-cell.highlight{border-color:#f3d4c6;background:#fff8f4}
+.live-cell.highlight b{color:var(--accent-deep)}
+.phase-row{display:flex;align-items:center;justify-content:space-between;margin-top:10px;padding-top:9px;border-top:1px dashed #e5ecf4;font-size:9.5px;color:#98a5b4;gap:8px}
+.phase-row b{color:#3a4f67;font-size:10.5px}
+.p-total{display:flex;align-items:center;justify-content:space-between;margin-top:9px;background:#f3f8f5;border:1px solid #dceedf;border-radius:9px;padding:8px 9px;font-size:10px;color:#5b7a6c}
+.p-total b{font-family:var(--mono);color:#2f8b6b;font-size:11px}
+.tips{padding-left:0;margin:0;list-style:none;display:grid;gap:9px}
+.tips li{display:flex;gap:8px;align-items:flex-start;font-size:10.5px;line-height:1.7;color:#7a899a}
+.tips li i{width:18px;height:18px;border-radius:6px;background:#fdf0e9;color:#b55b33;font-style:normal;display:grid;place-items:center;font-size:9px;font-weight:800;flex:none;margin-top:1px}
+.tips li b{color:#40536a}
 
-.tips{display:grid;gap:8px;margin-top:12px}
-.tip{display:flex;gap:8px;align-items:flex-start}
-.tip i{width:19px;height:19px;border-radius:7px;display:grid;place-items:center;background:#fff1e9;color:#b34b26;font-size:10px;font-style:normal;font-weight:800;flex:none;margin-top:1px}
-.tip p{margin:0;color:#778698;font-size:10.6px;line-height:1.7}
-.tip p b{color:#43566e}
-
-.footer-card{margin-top:18px;background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow-soft);padding:20px 22px;display:grid;grid-template-columns:1fr 1fr;gap:22px}
-.footer-card h3{margin:4px 0 0;font-size:16px;color:#1c2e45}
-.footer-card p{margin:7px 0 0;color:#7c8b9d;font-size:10.8px;line-height:1.75}
-.footer-formula{padding:12px 14px;border-radius:10px;background:#f8fafc;border:1px solid #edf2f8;color:#43566d;font-family:Georgia,"Times New Roman",serif;font-size:15px;line-height:1.8}
-.footer-formula small{display:block;font-family:var(--sans);font-size:10px;color:#8d9aab}
-footer{padding:26px 0 40px;color:#8a98a9;font-size:10.5px;line-height:1.8}
-.foot-row{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;border-top:1px solid #dfe7f1;padding-top:19px}
+footer{padding:24px 0 38px;color:#8997a8;font-size:10px;line-height:1.8}
+.foot-row{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;border-top:1px solid #dfe7f1;padding-top:17px}
 .foot-mark{display:flex;align-items:center;gap:8px}
-.mini{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;background:#1b2c44;color:#fff;font-family:var(--serif);font-size:14px}
+.foot-mark .mini{width:22px;height:22px;border-radius:7px;background:#1b2c44;color:#fff;display:grid;place-items:center;font-family:var(--serif);font-size:14px}
+.foot-mark strong{color:#56677d;font-size:10.8px}
 
-@media (max-width:1100px){
-  .hero{grid-template-columns:1fr;gap:22px;padding-top:38px}
-  .hero h1{max-width:780px}
-  .formula-plaque{max-width:620px}
-  .layout{grid-template-columns:1fr}
-  .side{display:grid;grid-template-columns:1fr 1fr;align-items:start}
-  .footer-card{grid-template-columns:1fr}
+@media (max-width:1050px){
+  .hero{grid-template-columns:1fr;gap:22px}
+  .formula-plaque{max-width:600px}
+  .workbench{grid-template-columns:1fr}
+  .side-col{grid-template-columns:1fr 1fr}
+  .side-card:last-child{grid-column:1/-1}
 }
-@media (max-width:760px){
+@media (max-width:720px){
   .wrap{width:min(calc(100% - 26px),var(--max))}
-  .topbar-inner{min-height:62px}
+  .topbar-inner{min-height:62px;gap:10px}
   .topnav{display:none}
-  .hero{padding:30px 0 20px}
-  .hero h1{font-size:clamp(31px,10vw,44px)}
-  .hero-lead{font-size:13px}
-  .formula-plaque{padding:17px 16px}
-  .plaque-eq{font-size:23px}
-  .stage-head{padding:15px 14px 10px}
-  .stage-wrap{margin:0 8px}
-  .caption{padding:9px 14px 0}
-  .transport{padding:10px 14px 12px;gap:7px}
-  .speed-box{margin-left:0;width:100%}
-  .side{display:flex}
-  .footer-card{padding:17px 16px}
-  .footer-formula{font-size:13px}
-  .equation{font-size:21px}
-  .metric b{font-size:19px}
+  .hero{padding:28px 0 20px}
+  .hero h1{font-size:clamp(32px,10vw,48px)}
+  .hero-lead{font-size:12.5px}
+  .stage-head{align-items:flex-start}
+  .legend{display:none}
+  .control-top{gap:7px}
+  .progress-box{order:4;flex-basis:100%;margin-left:0}
+  .speed-box{margin-left:0}
+  .param-main{flex-basis:100%}
+  .param-main input[type=range]{flex:1;width:auto}
+  .param-hint{display:none}
+  .check-grid{grid-template-columns:1fr 1fr}
+  .check-cell:last-child{grid-column:1/-1}
+  .side-col{grid-template-columns:1fr}
+  .side-card:last-child{grid-column:auto}
+  .stage-cap{font-size:9px}
 }
 @media (prefers-reduced-motion:reduce){
   *{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
@@ -215,13 +207,18 @@ footer{padding:26px 0 40px;color:#8a98a9;font-size:10.5px;line-height:1.8}
 
 <header class="topbar">
   <div class="wrap topbar-inner">
-    <a class="brand" href="index.html" aria-label="返回物理交互课件主页">
+    <a class="brand" href="index.html" aria-label="返回交互课件主页">
       <span class="brand-mark" aria-hidden="true">Φ</span>
-      <span><b>荔浦中学 · 物理</b><small>Interactive Physics</small></span>
+      <span>
+        <b>荔浦中学 · 物理</b>
+        <small>Momentum &amp; Curved Track</small>
+      </span>
     </a>
     <nav class="topnav" aria-label="页面导航">
-      <a href="index.html">← 返回课件主页</a>
-      <span class="tag">动量守恒 · 人船模型</span>
+      <a href="#scene">动画演示</a>
+      <a href="#relation">关系推导</a>
+      <a href="#notes">观察提示</a>
+      <a class="tag" href="index.html">课件主页</a>
     </nav>
   </div>
 </header>
@@ -229,260 +226,238 @@ footer{padding:26px 0 40px;color:#8a98a9;font-size:10.5px;line-height:1.8}
 <main class="wrap">
   <section class="hero">
     <div class="hero-copy">
-      <div class="eyebrow">高中物理 · 动量守恒 · 人船模型拓展</div>
-      <h1>小球冲上<br><span>圆弧轨道。</span></h1>
-      <p class="hero-lead">小球从水平段出发，沿光滑圆弧轨道向上运动；水平方向没有外力，系统总动量保持为零。小球向右，小车向左退；到达最高点后返回，形成持续往复。</p>
+      <div class="eyebrow">动量守恒 · 圆弧板模型</div>
+      <h1>以 v₀ 冲上<br><span>圆弧板。</span></h1>
+      <p class="hero-lead">小球从左侧以初速度 v₀ 冲向静止的圆弧板，地面光滑。水平方向没有外力，系统总动量守恒；小球沿圆弧上滑，板被法向反作用力推向右侧，最高点后回落。</p>
       <div class="hero-chips">
+        <span>可调 v₀</span>
         <span>水平动量守恒</span>
-        <span>系统质心不动</span>
-        <span>质量比可调</span>
-        <span>连续循环</span>
+        <span>光滑圆弧</span>
+        <span>可暂停 / 循环</span>
       </div>
     </div>
-    <div class="formula-plaque">
-      <div class="plaque-kicker">Momentum Balance</div>
-      <div class="plaque-eq"><b>m</b> v<sub>球</sub> + <b>M</b> V<sub>车</sub> = 0</div>
-      <p class="plaque-note">系统初始静止，水平方向合外力为零。小球与小车速度方向始终相反，水平方向位移满足 m x<sub>球</sub> = M x<sub>车</sub>。</p>
-      <div class="plaque-strip">
-        <span>质心水平位置不变</span>
-        <span>圆弧半径 R = 1.80 m</span>
-      </div>
-    </div>
+    <aside class="formula-plaque">
+      <div class="plaque-kicker">Horizontal momentum</div>
+      <div class="plaque-eq"><i>m</i> v₀ = <i>m</i> v + <i>M</i> V</div>
+      <p class="plaque-note">初始板静止，总动量全部由小球提供。上滑过程中，球的水平速度减小，板获得向右的速度。</p>
+      <div class="plaque-strip"><span>地面光滑</span><span>无水平外力</span><span>质心匀速右移</span></div>
+    </aside>
   </section>
 
-  <div class="layout">
-    <section class="stage-card">
-      <div class="stage-head">
-        <div>
-          <div class="kicker">Live Motion</div>
-          <h2>小球沿水平段进入圆弧轨道</h2>
-          <p>观察小球与小车的速度方向、位移分配，以及红色质心线的位置。</p>
+  <section class="workbench">
+    <div class="left-col">
+      <div class="stage-card">
+        <div class="stage-head">
+          <div class="live"><i></i>实时动画 · 小球冲上圆弧板</div>
+          <div class="legend">
+            <span><i></i>小球</span>
+            <span><i class="ghost"></i>初始位置</span>
+            <span><i class="line"></i>球心轨迹</span>
+            <span><i class="cm"></i>质心</span>
+          </div>
         </div>
-        <div class="legend">
-          <span><i class="dot ball"></i>小球</span>
-          <span><i class="dot cart"></i>小车</span>
-          <span><i class="dot trail"></i>球心轨迹</span>
-          <span><i class="dot cm"></i>系统质心</span>
+        <div class="stage" id="scene">
+          <svg id="svgScene" viewBox="0 0 1200 640" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="小球以初速度冲上可水平滑动的圆弧板">
+            <defs>
+              <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#102235"/>
+                <stop offset="100%" stop-color="#07131f"/>
+              </linearGradient>
+              <linearGradient id="boardFill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#f7fafc"/>
+                <stop offset="100%" stop-color="#dfeaf4"/>
+              </linearGradient>
+              <linearGradient id="ballFill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#ffc37b"/>
+                <stop offset="100%" stop-color="#ee681f"/>
+              </linearGradient>
+              <pattern id="grid" width="36" height="36" patternUnits="userSpaceOnUse">
+                <path d="M36 0H0V36" fill="none" stroke="rgba(155,185,215,.13)" stroke-width="1"/>
+              </pattern>
+              <marker id="headOrange" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+                <path d="M0 0 7 3.5 0 7z" fill="#ff9d55"/>
+              </marker>
+              <marker id="headBlue" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+                <path d="M0 0 7 3.5 0 7z" fill="#72a9dc"/>
+              </marker>
+              <marker id="headDim" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+                <path d="M0 0 6 3 0 6z" fill="#ffb37b"/>
+              </marker>
+              <filter id="ballGlow" x="-70%" y="-70%" width="240%" height="240%">
+                <feDropShadow dx="0" dy="5" stdDeviation="8" flood-color="#ff8f43" flood-opacity=".34"/>
+              </filter>
+            </defs>
+
+            <rect x="0" y="0" width="1200" height="640" fill="url(#sky)"/>
+            <rect x="0" y="0" width="1200" height="640" fill="url(#grid)" opacity=".72"/>
+
+            <g id="floor">
+              <rect x="42" y="500" width="1116" height="12" fill="#0c2839" opacity=".9"/>
+              <path d="M42 500H1158" stroke="#67cba5" stroke-width="2.4" opacity=".9"/>
+              <path d="M42 500H1158" stroke="#67cba5" stroke-width="9" opacity=".09"/>
+              <g stroke="#8fa8bd" stroke-width="1" opacity=".28">
+                <path d="M84 516l-18 22M146 516l-18 22M208 516l-18 22M270 516l-18 22M332 516l-18 22M394 516l-18 22M456 516l-18 22M518 516l-18 22M580 516l-18 22M642 516l-18 22M704 516l-18 22M766 516l-18 22M828 516l-18 22M890 516l-18 22M952 516l-18 22M1014 516l-18 22M1076 516l-18 22M1138 516l-18 22"/>
+              </g>
+              <text x="74" y="553" fill="#91a9bd" font-size="10" opacity=".76">光滑地面 · 水平方向无外力</text>
+            </g>
+
+            <g id="sceneLabels" font-family="'Microsoft YaHei','PingFang SC',sans-serif">
+              <text x="62" y="76" fill="#9fb4c9" font-size="11" opacity=".85">系统：小球 m + 圆弧板 M</text>
+              <text x="1135" y="76" text-anchor="end" fill="#8fb6d6" font-size="11" opacity=".9">水平动量守恒</text>
+              <text x="62" y="95" fill="#849cb2" font-size="9" opacity=".6">地面的支持力、重力竖直向下；水平合力为零</text>
+              <text x="560" y="460" text-anchor="middle" fill="#9fb4c9" font-size="9.5" opacity=".7">初始板位置</text>
+            </g>
+
+            <g id="initialGhost" opacity=".34">
+              <path d="M560 500 C659 500 740 421 740 320 H850 V500 Z" fill="none" stroke="#a9bdcf" stroke-width="1.4" stroke-dasharray="6 6"/>
+              <path d="M560 500 C659 500 740 421 740 320" fill="none" stroke="#a9bdcf" stroke-width="1.5" stroke-dasharray="5 6"/>
+              <circle cx="400" cy="486" r="14" fill="none" stroke="#ffb37b" stroke-width="1.3" stroke-dasharray="4 4"/>
+              <text x="386" y="461" fill="#9fb3c7" font-size="9.2">初始球心</text>
+            </g>
+
+            <g id="boardGroup">
+              <path id="boardBody" d="M560 500 C659 500 740 421 740 320 H850 V500 Z" fill="url(#boardFill)" stroke="#4b7fb5" stroke-width="2"/>
+              <path id="rampSurface" d="M560 500 C659 500 740 421 740 320" fill="none" stroke="#5b8fbe" stroke-width="4" opacity=".96"/>
+              <path d="M740 320H850" stroke="#5b8fbe" stroke-width="3" opacity=".9"/>
+              <path d="M560 500 C610 500 668 444 702 379" fill="none" stroke="#fff" stroke-width="1.4" opacity=".55"/>
+              <path d="M850 500V320" stroke="#4b7fb5" stroke-width="1.4" opacity=".6"/>
+              <text x="795" y="435" fill="#2c5989" font-size="25" font-family="Georgia,serif" font-style="italic">M</text>
+              <text x="755" y="303" fill="#8fb6d6" font-size="9.5" opacity=".9">光滑圆弧面</text>
+              <text x="592" y="487" fill="#8ea5ba" font-size="8.5" opacity=".7">R</text>
+              <g id="boardArrowGroup" opacity="0">
+                <path id="boardArrowLine" d="M0 0H44" fill="none" stroke="#72a9dc" stroke-width="2" stroke-linecap="round" marker-end="url(#headBlue)"/>
+                <text id="boardArrowText" x="22" y="-8" text-anchor="middle" fill="#8ab8e4" font-size="9.5">V板</text>
+              </g>
+            </g>
+
+            <path id="fullTrail" d="" fill="none" stroke="#ff9d55" stroke-width="2.6" stroke-dasharray="7 5" opacity=".34"/>
+            <path id="activeTrail" d="" fill="none" stroke="#ff9d55" stroke-width="3" stroke-linecap="round" opacity=".92"/>
+
+            <g id="cmGroup">
+              <line id="cmLine" x1="640" y1="60" x2="640" y2="500" stroke="#d9716a" stroke-width="1.4" stroke-dasharray="3 5" opacity=".8"/>
+              <path id="cmMarker" d="M0 0l6 6-6 6-6-6z" fill="#d9716a" transform="translate(640 150)"/>
+              <text id="cmLabel" x="640" y="51" text-anchor="middle" fill="#e08a81" font-size="10.2" font-weight="700">系统质心 · 匀速右移</text>
+            </g>
+
+            <g id="ballGroup" filter="url(#ballGlow)">
+              <circle r="14" fill="url(#ballFill)" stroke="#ffe1bd" stroke-width="1.5"/>
+              <circle cx="-4" cy="-5" r="4" fill="#fff3df" opacity=".72"/>
+              <text x="18" y="-2" fill="#ffd7b5" font-size="14" font-family="Georgia,serif" font-style="italic">m</text>
+            </g>
+
+            <g id="ballArrowGroup" opacity="0">
+              <path id="ballArrowLine" d="M0 0H34" fill="none" stroke="#ff9d55" stroke-width="2" stroke-linecap="round" marker-end="url(#headOrange)"/>
+              <text id="ballArrowText" x="17" y="-8" text-anchor="middle" fill="#ffb37b" font-size="9.5">v球</text>
+            </g>
+
+            <g id="ballDim" opacity="0" font-family="'Microsoft YaHei','PingFang SC',sans-serif">
+              <path id="ballDimLine" d="" fill="none" stroke="#ff9d55" stroke-width="1.2" stroke-linecap="round" marker-start="url(#headDim)" marker-end="url(#headDim)"/>
+              <text id="ballDimText" x="500" y="604" text-anchor="middle" fill="#ffb37b" font-size="10.3">x球</text>
+            </g>
+            <g id="blockDim" opacity="0" font-family="'Microsoft YaHei','PingFang SC',sans-serif">
+              <path id="blockDimLine" d="" fill="none" stroke="#72a9dc" stroke-width="1.2" stroke-linecap="round" marker-start="url(#headBlue)" marker-end="url(#headBlue)"/>
+              <text id="blockDimText" x="660" y="556" text-anchor="middle" fill="#8ab8e4" font-size="10.3">x块</text>
+            </g>
+
+            <g id="stageFade" opacity="0">
+              <rect x="0" y="0" width="1200" height="640" fill="#07131f"/>
+            </g>
+          </svg>
+        </div>
+        <div class="stage-cap">
+          <span><b>模型：</b><i>m</i> 小球以 v₀ 冲上静止圆弧板，板可在光滑地面滑动</span>
+          <span>虚线：初始板与初始球心；橙色线：球心轨迹</span>
+        </div>
+      </div>
+
+      <div class="control-card">
+        <div class="control-top">
+          <button class="btn-play" id="playBtn" aria-label="暂停动画"><span id="playIcon">❚❚</span><span id="playText">暂停</span></button>
+          <button class="btn-ghost" id="resetBtn">回到起点</button>
+          <div class="progress-box">
+            <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+            <span class="progress-num" id="progressNum">0%</span>
+          </div>
+          <div class="speed-box">
+            <label for="speedRange">速度</label>
+            <input id="speedRange" type="range" min="0.5" max="1.6" step="0.1" value="1" aria-label="播放速度">
+            <output id="speedValue">1.0×</output>
+          </div>
+        </div>
+        <div class="param-row">
+          <div class="param-main">
+            <label for="v0Range">初速度 v₀</label>
+            <input id="v0Range" type="range" min="1" max="5.5" step="0.1" value="4" aria-label="小球初速度">
+            <output id="v0Value">4.0 m/s</output>
+          </div>
+          <div class="param-sub">
+            <label for="ratioRange">M : m</label>
+            <input id="ratioRange" type="range" min="1.5" max="4" step="0.5" value="3" aria-label="圆弧板与小球质量比">
+            <output id="ratioValue">3.0 : 1</output>
+          </div>
+          <div class="param-hint">v₀ 越大，上滑越高；板越重，板位移越小</div>
         </div>
       </div>
 
-      <div class="stage-wrap">
-        <svg id="scene" viewBox="0 0 1100 620" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="小球沿水平段进入圆弧轨道，小车向左反冲的动画">
-          <defs>
-            <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#101f33"/>
-              <stop offset="100%" stop-color="#08131f"/>
-            </linearGradient>
-            <linearGradient id="cartFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#f2f7fc"/>
-              <stop offset="100%" stop-color="#d9e6f4"/>
-            </linearGradient>
-            <linearGradient id="ballFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#ffc078"/>
-              <stop offset="100%" stop-color="#f06a24"/>
-            </linearGradient>
-            <pattern id="grid" width="36" height="36" patternUnits="userSpaceOnUse">
-              <path d="M36 0H0V36" fill="none" stroke="rgba(160,187,216,.12)" stroke-width="1"/>
-            </pattern>
-            <marker id="headOrange" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
-              <path d="M0 0 7 3.5 0 7z" fill="#ff9d55"/>
-            </marker>
-            <marker id="headBlue" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
-              <path d="M0 0 7 3.5 0 7z" fill="#72a9dc"/>
-            </marker>
-            <filter id="ballGlow" x="-60%" y="-60%" width="220%" height="220%">
-              <feDropShadow dx="0" dy="5" stdDeviation="8" flood-color="#ff8f43" flood-opacity=".36"/>
-            </filter>
-          </defs>
-
-          <rect x="0" y="0" width="1100" height="620" fill="url(#sky)"/>
-          <rect x="0" y="0" width="1100" height="620" fill="url(#grid)" opacity=".75"/>
-
-          <g id="floor">
-            <rect x="46" y="520" width="1008" height="15" fill="#10283a" opacity=".8"/>
-            <path d="M46 520H1054" stroke="#65cba5" stroke-width="2.2" opacity=".9"/>
-            <path d="M46 520H1054" stroke="#65cba5" stroke-width="9" opacity=".10"/>
-            <g stroke="#8fa8bd" stroke-width="1" opacity=".32">
-              <path d="M80 538l-18 22M142 538l-18 22M204 538l-18 22M266 538l-18 22M328 538l-18 22M390 538l-18 22M452 538l-18 22M514 538l-18 22M576 538l-18 22M638 538l-18 22M700 538l-18 22M762 538l-18 22M824 538l-18 22M886 538l-18 22M948 538l-18 22M1010 538l-18 22"/>
-            </g>
-            <text x="550" y="559" text-anchor="middle" fill="#91a9bd" font-size="10" opacity=".8">光滑水平面</text>
-          </g>
-
-          <g id="sceneLabels" font-family="'Microsoft YaHei','PingFang SC',sans-serif">
-            <text x="468" y="480" text-anchor="middle" fill="#9eb3c7" font-size="10.5" opacity=".8">光滑水平段</text>
-            <text x="304" y="485" fill="#9eb3c7" font-size="10" opacity=".65">初始位置</text>
-          </g>
-
-          <g id="initialGhost" opacity=".34">
-            <path d="M300 440 L600 440 C600 330 690 246 794 246 L794 500 L300 500 Z" fill="none" stroke="#9fb3c8" stroke-width="1.5" stroke-dasharray="6 6"/>
-            <path d="M300 440H600" stroke="#9fb3c8" stroke-width="1.2" stroke-dasharray="5 6"/>
-            <circle cx="400" cy="500" r="18" fill="none" stroke="#9fb3c8" stroke-width="1.2" stroke-dasharray="4 4"/>
-            <circle cx="560" cy="500" r="18" fill="none" stroke="#9fb3c8" stroke-width="1.2" stroke-dasharray="4 4"/>
-            <circle cx="340" cy="426" r="14" fill="none" stroke="#ffb37b" stroke-width="1.4" stroke-dasharray="4 4"/>
-            <text x="336" y="404" fill="#9fb3c8" font-size="9.5" opacity=".9">初始球心</text>
-          </g>
-
-          <g id="cartGroup">
-            <path id="cartBody" d="M300 440 L600 440 C600 330 690 246 794 246 L794 500 L300 500 Z" fill="url(#cartFill)" stroke="#4b7fb5" stroke-width="2"/>
-            <path d="M300 440H600" stroke="#4b7fb5" stroke-width="2.8" opacity=".85"/>
-            <path id="rampSurface" d="M600 440 C600 330 690 246 794 246" fill="none" stroke="#4b7fb5" stroke-width="4.2" opacity=".95"/>
-            <path d="M600 440 C600 350 676 270 780 260" fill="none" stroke="#ffffff" stroke-width="1.5" opacity=".55"/>
-            <path id="springCoil" d="" fill="none" stroke="#f19a5e" stroke-width="2.2" stroke-linecap="round"/>
-            <g id="wheelL" transform="translate(400 500)">
-              <circle r="18" fill="#eaf2fa" stroke="#4b7fb5" stroke-width="2"/>
-              <circle r="5.5" fill="#4b7fb5" opacity=".55"/>
-              <path d="M0-12V12M-12 0H12" stroke="#4b7fb5" stroke-width="1" opacity=".45"/>
-            </g>
-            <g id="wheelR" transform="translate(560 500)">
-              <circle r="18" fill="#eaf2fa" stroke="#4b7fb5" stroke-width="2"/>
-              <circle r="5.5" fill="#4b7fb5" opacity=".55"/>
-              <path d="M0-12V12M-12 0H12" stroke="#4b7fb5" stroke-width="1" opacity=".45"/>
-            </g>
-            <text x="698" y="475" fill="#2c5989" font-size="22" font-family="Georgia,serif" font-style="italic">M</text>
-            <text x="670" y="300" fill="#4779a9" font-size="10.5" opacity=".85">光滑圆弧轨道</text>
-            <text x="330" y="473" fill="#8aa0b6" font-size="9" opacity=".7">内弹簧</text>
-            <g id="cartArrowGroup" opacity="0">
-              <path id="cartArrowLine" d="M0 0H54" fill="none" stroke="#72a9dc" stroke-width="2" stroke-linecap="round" marker-end="url(#headBlue)"/>
-              <text x="27" y="-9" text-anchor="middle" fill="#8ab8e4" font-size="9.5">v车</text>
-            </g>
-          </g>
-
-          <path id="ballPath" d="" fill="none" stroke="#ff9d55" stroke-width="3.2" stroke-dasharray="8 5" opacity=".95"/>
-
-          <g id="cmGroup">
-            <line id="cmLine" x1="505" y1="92" x2="505" y2="586" stroke="#d94b47" stroke-width="1.5" stroke-dasharray="3 5" opacity=".72"/>
-            <path id="cmMarker" d="M0 0l6 6-6 6-6-6z" fill="#d94b47" transform="translate(505 145)"/>
-            <text id="cmLabel" x="505" y="82" text-anchor="middle" fill="#e26a62" font-size="10.5" font-weight="700">系统质心 · 水平位置不变</text>
-          </g>
-
-          <g id="ballGroup" filter="url(#ballGlow)">
-            <circle r="14" fill="url(#ballFill)" stroke="#ffe1bd" stroke-width="1.5"/>
-            <circle cx="-4" cy="-5" r="4" fill="#fff3df" opacity=".7"/>
-            <text x="18" y="-3" fill="#ffd7b5" font-size="14" font-family="Georgia,serif" font-style="italic">m</text>
-          </g>
-
-          <g id="ballArrowGroup" opacity="0">
-            <path id="ballArrowLine" d="M0 0H32" fill="none" stroke="#ff9d55" stroke-width="2" stroke-linecap="round" marker-end="url(#headOrange)"/>
-            <text x="16" y="-8" text-anchor="middle" fill="#ffb37b" font-size="9.5">v球</text>
-          </g>
-
-          <g id="ballDim" opacity="0" font-family="'Microsoft YaHei','PingFang SC',sans-serif">
-            <path id="ballDimLine" d="" fill="none" stroke="#ff9d55" stroke-width="1.2" stroke-linecap="round" marker-start="url(#headOrange)" marker-end="url(#headOrange)"/>
-            <text id="ballDimText" x="500" y="604" text-anchor="middle" fill="#ffb37b" font-size="10.5">x球</text>
-          </g>
-          <g id="cartDim" opacity="0" font-family="'Microsoft YaHei','PingFang SC',sans-serif">
-            <path id="cartDimLine" d="" fill="none" stroke="#72a9dc" stroke-width="1.2" stroke-linecap="round" marker-start="url(#headBlue)" marker-end="url(#headBlue)"/>
-            <text id="cartDimText" x="250" y="563" text-anchor="middle" fill="#8ab8e4" font-size="10.5">x车</text>
-          </g>
-        </svg>
-      </div>
-
-      <div class="caption">
-        <span><b>m = 1.0 kg</b></span>
-        <span class="sep"></span>
-        <span><b>M = <span id="captionM">3.0</span> kg</b></span>
-        <span class="sep"></span>
-        <span>R = 1.80 m · L = 2.60 m</span>
-        <span class="sep"></span>
-        <span>光滑轨道 · 水平方向无外力</span>
-      </div>
-
-      <div class="transport">
-        <button class="btn btn-play" id="playBtn" type="button" aria-label="暂停动画">
-          <span id="playIcon">❚❚</span><span id="playText">暂停</span>
-        </button>
-        <button class="btn btn-ghost" id="resetBtn" type="button">回到起点</button>
-        <div class="progress-chip">行程 <b id="progressValue">0%</b></div>
-        <div class="speed-box">
-          <label for="speedRange">速度</label>
-          <input id="speedRange" type="range" min="0.5" max="1.6" step="0.1" value="1" aria-label="动画播放速度">
-          <output id="speedValue">1.0×</output>
+      <div class="check-card">
+        <div class="check-head">
+          <h3>Quick Check · 关键读数</h3>
+          <span class="check-ok" id="momentumCheck">动量守恒 · 已校验</span>
         </div>
-      </div>
-      <div class="progress-bar"><div id="progressFill"></div></div>
-    </section>
-
-    <aside class="side">
-      <section class="card">
-        <div class="card-eyebrow">Key Relation</div>
-        <div class="card-title">为什么小车会后退？</div>
-        <div class="security">系统在水平方向不受外力，总动量始终为零。小球向右运动，小车就向左退；小球返回，小车向右回。</div>
-        <div class="equation"><b>m</b> v<sub>球</sub> = <b>M</b> V<sub>车</sub></div>
-        <p class="eq-note">速度方向相反，大小与质量成反比；任意时刻水平方向都有</p>
-        <div class="relationship">
-          <div class="rel-item"><span>小球位移</span><b id="ballRel">0.00 m</b></div>
-          <div class="rel-item"><span>小车位移</span><b id="cartRel">0.00 m</b></div>
+        <div class="check-grid">
+          <div class="check-cell"><span>最大上升高度 Δh</span><b id="maxHeight">0.61 m</b><small>球心比初始位置升高</small></div>
+          <div class="check-cell"><span>最大圆心角 θ</span><b id="maxAngle">50.9°</b><small>从圆弧最低点量起</small></div>
+          <div class="check-cell"><span>质心速度 v_cm</span><b id="vcmValue">1.00 m/s</b><small>m v₀ / (M+m)</small></div>
         </div>
-        <div class="divider"></div>
-        <div class="eq-note">m x<sub>球</sub> = M x<sub>车</sub>　·　x<sub>球</sub> + x<sub>车</sub> = s<sub>相对</sub></div>
-        <div class="param-list">
-          <div class="param"><span>小球质量</span><b>m = 1.0 kg</b></div>
-          <div class="param"><span>小车质量</span><b id="paramM">M = 3.0 kg</b></div>
-          <div class="param"><span>圆弧半径</span><b>R = 1.80 m</b></div>
-          <div class="param"><span>水平段长度</span><b>L = 2.60 m</b></div>
+        <div class="check-eq" id="checkEq">m v₀ = m v + M V</div>
+      </div>
+    </div>
+
+    <aside class="side-col">
+      <section class="side-card" id="relation">
+        <div class="side-kicker">Key relation</div>
+        <h3>为什么板向右动？</h3>
+        <p>地面光滑，系统在水平方向不受外力。小球向右上方运动时，圆弧面对球的法向支持力有向左的分量；球对板的压力有向右的分量，因此板被推向右侧。</p>
+        <div class="eq-box"><i>m</i> v₀ = <i>m</i> v + <i>M</i> V</div>
+        <div class="eq-small">v<sub>cm</sub> = <i>m</i> v₀ / (<i>M</i>+<i>m</i>)</div>
+        <div class="mini-grid">
+          <div class="mini"><span>小球质量</span><b>m = 1.0 kg</b></div>
+          <div class="mini"><span>圆弧板质量</span><b id="massM">M = 3.0 kg</b></div>
+          <div class="mini"><span>圆弧半径</span><b>R = 1.80 m</b></div>
+          <div class="mini"><span>地面</span><b>光滑 · 无摩擦</b></div>
         </div>
       </section>
 
-      <section class="card">
-        <div class="card-eyebrow">Live Observe</div>
-        <div class="card-title">实时观察</div>
-        <div class="metric-grid">
-          <div class="metric ball"><span>小球离地高度 h / m</span><b><span id="heightValue">0.00</span></b></div>
-          <div class="metric cart"><span>小车向左位移 x车 / m</span><b><span id="cartValue">0.00</span></b></div>
-          <div class="metric ball"><span>小球向右位移 x球 / m</span><b><span id="ballValue">0.00</span></b></div>
-          <div class="metric cart"><span>质心相对起点 / m</span><b><span id="cmValue">0.00</span></b></div>
+      <section class="side-card">
+        <div class="side-kicker">Live observe</div>
+        <h3>实时观察</h3>
+        <div class="live-grid">
+          <div class="live-cell"><span>小球速度 v球</span><b id="ballSpeed">4.00<small>m/s</small></b></div>
+          <div class="live-cell"><span>圆弧板速度 V板</span><b id="boardSpeed">0.00<small>m/s</small></b></div>
+          <div class="live-cell"><span>球心高度 h</span><b id="ballHeight">0.14<small>m</small></b></div>
+          <div class="live-cell highlight"><span>板位移 x块</span><b id="boardShift">0.00<small>m</small></b></div>
         </div>
-        <div class="phase-line"><span>当前阶段</span><b id="phaseText">准备出发</b></div>
-        <div class="observe">
-          <span class="mark">i</span>
-          <p id="observeText"><b>观察重点：</b>小球向右、小车向左；两者的位移大小与质量成反比。</p>
-        </div>
+        <div class="phase-row"><span>当前阶段</span><b id="phaseText">接近圆弧板</b></div>
+        <div class="p-total"><span>水平总动量 p总</span><b id="pTotal">4.00 N·s</b></div>
       </section>
 
-      <section class="card">
-        <div class="card-eyebrow">Parameter</div>
-        <div class="card-title">质量比</div>
-        <div class="ratio-control">
-          <label for="ratioRange">M : m</label>
-          <input id="ratioRange" type="range" min="1" max="4" step="0.25" value="3" aria-label="小车与小球质量比">
-          <output id="ratioValue">3.0 : 1</output>
-        </div>
-        <div class="ratio-stat">
-          <div><span>小车质量</span><b id="massM">3.0 kg</b></div>
-          <div><span>最大相对行程</span><b>4.40 m</b></div>
-        </div>
-        <p class="ratio-note">调整 M : m，观察同样的圆弧轨道下，小球和小车各自分到多少位移。质量越大，位移越小。</p>
-      </section>
-
-      <section class="card">
-        <div class="card-eyebrow">Teaching Notes</div>
-        <div class="card-title">观察提示</div>
-        <div class="tips">
-          <div class="tip"><i>1</i><p><b>出发：</b>小球沿水平段向右，小车同时向左；系统总动量仍为零。</p></div>
-          <div class="tip"><i>2</i><p><b>上滑：</b>小球沿圆弧上升，水平速度减小，小车的向左位移增大。</p></div>
-          <div class="tip"><i>3</i><p><b>最高点：</b>相对水平位移达到最大，小球与小车瞬时静止。</p></div>
-          <div class="tip"><i>4</i><p><b>返回：</b>小球回落，小车向右退回；回到水平段后继续循环。</p></div>
-        </div>
+      <section class="side-card" id="notes">
+        <div class="side-kicker">Observe &amp; think</div>
+        <h3>观察提示</h3>
+        <ul class="tips">
+          <li><i>1</i><p><b>先看方向：</b>球向右上滑，板也向右移；总动量方向始终向右。</p></li>
+          <li><i>2</i><p><b>再看速度：</b>上滑时球的水平速度减小，板的速度增大；最高点二者水平速度相同。</p></li>
+          <li><i>3</i><p><b>改变 v₀：</b>上滑高度、最大圆心角、板的总位移都会改变，但水平动量始终等于 <span class="nowrap"><i>m</i>&nbsp;v₀</span>。</p></li>
+          <li><i>4</i><p><b>改变 M：</b>板越重，板分到的速度越小，球的水平速度越接近初速度。</p></li>
+        </ul>
       </section>
     </aside>
-  </div>
-
-  <section class="footer-card">
-    <div>
-      <div class="card-eyebrow">Physical Picture</div>
-      <h3>位移不是“谁多谁少”，而是质量在分配</h3>
-      <p>水平方向没有外力时，系统质心不会移动。小球相对小车向右走多少，小车就相对地面向左退多少；质量越大的一方，分到的位移越小。</p>
-    </div>
-    <div class="footer-formula">
-      m x<sub>球</sub> = M x<sub>车</sub><br>
-      <small>适合人船模型、滑块—小车、球—圆弧槽等水平反冲问题</small>
-    </div>
   </section>
 
   <footer>
     <div class="foot-row">
-      <div class="foot-mark"><span class="mini">Φ</span><div><b>荔浦中学 · 高中物理</b><br>动量守恒 · 人船模型拓展</div></div>
-      <div>点击暂停，可停在圆弧最高点观察位移关系</div>
+      <div class="foot-mark"><span class="mini">Φ</span><div><strong>荔浦中学 · 高中物理</strong><br>动量守恒 · 圆弧板模型</div></div>
+      <div>单文件 HTML · 可直接投影 · 支持暂停与参数调节</div>
     </div>
   </footer>
 </main>
@@ -492,204 +467,199 @@ footer{padding:26px 0 40px;color:#8a98a9;font-size:10.5px;line-height:1.8}
   "use strict";
 
   const $ = id => document.getElementById(id);
-  const CONFIG = {
-    floorY: 520,
-    platformY: 440,
-    ballR: 14,
-    startX: 340,
-    platformEnd: 600,
-    arcR: 180,
-    cartLeft: 300,
-    cartRight: 794,
-    cartBottom: 500,
-    cartCM: 560,
-    wheelY: 500,
-    period: 10,
-    scale: 100,
-    massKg: 1.0,
-    ratioMin: 1,
-    ratioMax: 4
-  };
-  const U_MAX = (CONFIG.platformEnd - CONFIG.startX) + CONFIG.arcR;
-  const PLATFORM_LEN = CONFIG.platformEnd - CONFIG.startX;
+  const clamp = (v,a,b) => Math.max(a, Math.min(b,v));
+  const m = 1.0;
+  const g = 9.8;
+  const R = 1.8;
+  const rb = 0.14;
+  const scale = 100;
+  const baseX = 560;
+  const floorY = 500;
+  const startX = 400;
+  const d = (baseX - startX) / scale;
+  const postT = 0.22;
+  const fadeT = 0.4;
 
   const state = {
     playing: true,
     elapsed: 0,
     lastTs: performance.now(),
     speed: 1,
-    ratio: 3,
-    lastP: -1
+    v0: 4.0,
+    ratio: 3.0,
+    model: null,
+    lastWidth: 0
   };
 
-  const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
-
-  function kFactor(){
-    return 1 / (1 + state.ratio);
+  function makeModel(){
+    const M = m * state.ratio;
+    const mu = m * M / (m + M);
+    const L = R - rb;
+    const hMaxRaw = (M / (M + m)) * state.v0 * state.v0 / (2 * g);
+    const cosMax = 1 - hMaxRaw / L;
+    const theta = Math.acos(clamp(cosMax, 0.02, 0.985));
+    const halfCycle = Math.PI * L * theta / state.v0;
+    const tContact = d / state.v0;
+    const shiftEnd = (m / (m + M)) * state.v0 * halfCycle;
+    const vExit = ((m - M) / (m + M)) * state.v0;
+    const vBoardExit = (2 * m / (m + M)) * state.v0;
+    return {M, mu, L, hMax: hMaxRaw, theta, halfCycle, tContact, shiftEnd, vExit, vBoardExit,
+      tTerminal: tContact + halfCycle + postT, total: tContact + halfCycle + postT + fadeT};
   }
 
-  function posAt(q){
-    const u = clamp(q, 0, 1) * U_MAX;
-    const shift = -kFactor() * u;
-    const localX = CONFIG.startX + u;
-    let y = CONFIG.platformY - CONFIG.ballR;
-    let phase = "platform";
-    if (u > PLATFORM_LEN){
-      const s = clamp((u - PLATFORM_LEN) / CONFIG.arcR, 0, 1);
-      const angle = Math.acos(clamp(1 - s, 0, 1));
-      y = CONFIG.platformY - CONFIG.ballR - CONFIG.arcR * Math.sin(angle);
-      phase = "arc";
+  function recompute(){
+    state.model = makeModel();
+    state.elapsed = 0;
+    state.lastWidth = 0;
+    $("massM").textContent = `M = ${state.model.M.toFixed(1)} kg`;
+    $("ratioValue").textContent = `${state.ratio.toFixed(1)} : 1`;
+    $("maxHeight").textContent = `${state.model.hMax.toFixed(2)} m`;
+    $("maxAngle").textContent = `${(state.model.theta * 180 / Math.PI).toFixed(1)}°`;
+    $("vcmValue").textContent = `${(m * state.v0 / (m + state.model.M)).toFixed(2)} m/s`;
+    buildFullTrail();
+    render();
+  }
+
+  function motionAt(t){
+    const m0 = state.model;
+    const t0 = m0.tContact;
+    const T = m0.halfCycle;
+    if (t < t0){
+      return {phase:"approach", x: startX + state.v0 * t * scale,
+        y: floorY - rb * scale, boardX:0, vBall:state.v0, vBoard:0, phi:0, height:rb, tau:t};
     }
-    return {
-      u,
-      shift,
-      localX,
-      x: localX + shift,
-      y,
-      phase,
-      cartLeft: CONFIG.cartLeft + shift
-    };
+    if (t < t0 + T){
+      const tau = t - t0;
+      const phi = m0.theta * Math.sin(Math.PI * tau / T);
+      const phiDot = m0.theta * Math.PI / T * Math.cos(Math.PI * tau / T);
+      const u = m0.L * Math.sin(phi);
+      const uDot = m0.L * Math.cos(phi) * phiDot;
+      const X = (m / (m + m0.M)) * (state.v0 * tau - u);
+      const vBoard = (m / (m + m0.M)) * (state.v0 - uDot);
+      const vBall = vBoard + uDot;
+      return {phase: tau < T * .5 ? "climb" : "descend",
+        x: baseX + X * scale + u * scale,
+        y: floorY - (rb + m0.L * (1 - Math.cos(phi))) * scale,
+        boardX: X * scale, vBall, vBoard, phi, height: rb + m0.L * (1 - Math.cos(phi)), tau};
+    }
+    const tau = t - (t0 + T);
+    const exitX = baseX + m0.shiftEnd * scale;
+    const bx = m0.shiftEnd * scale + m0.vBoardExit * tau * scale;
+    return {phase:"leave",
+      x: exitX + m0.vExit * tau * scale,
+      y: floorY - rb * scale,
+      boardX: bx, vBall:m0.vExit, vBoard:m0.vBoardExit, phi:0, height:rb, tau};
   }
 
   function pathFrom(points){
     return points.map((p,i)=>`${i===0?"M":"L"}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ");
   }
 
-  function buildBallPath(){
+  function buildFullTrail(){
     const pts = [];
-    for (let i=0; i<=120; i++) pts.push(posAt(i/120));
-    $("ballPath").setAttribute("d", pathFrom(pts));
-  }
-
-  function springPath(endX){
-    const y = CONFIG.platformY - CONFIG.ballR;
-    const startX = CONFIG.cartLeft;
-    const span = Math.max(14, endX - startX);
-    let d = `M${startX} ${y} L${startX+5} ${y}`;
-    for (let i=0; i<5; i++){
-      const x1 = startX + 5 + span * (i + 0.3) / 5;
-      const x2 = startX + 5 + span * (i + 0.7) / 5;
-      const dy = i % 2 === 0 ? -5 : 5;
-      d += ` L${x1.toFixed(1)} ${y+dy} L${x2.toFixed(1)} ${y+dy}`;
+    const m0 = state.model;
+    const nPre = 16;
+    for (let i=0; i<=nPre; i++){
+      const p = motionAt(m0.tContact * i / nPre);
+      pts.push(p);
     }
-    return d + ` L${endX} ${y}`;
-  }
-
-  function updateCM(){
-    const M = CONFIG.massKg * state.ratio;
-    const cmX = (CONFIG.massKg * CONFIG.startX + M * CONFIG.cartCM) / (CONFIG.massKg + M);
-    $("cmLine").setAttribute("x1", cmX.toFixed(1));
-    $("cmLine").setAttribute("x2", cmX.toFixed(1));
-    $("cmMarker").setAttribute("transform", `translate(${cmX.toFixed(1)} 145)`);
-    $("cmLabel").setAttribute("x", cmX.toFixed(1));
-    $("cmValue").textContent = ((cmX - CONFIG.startX) / CONFIG.scale).toFixed(2);
-  }
-
-  function updateMass(){
-    const M = CONFIG.massKg * state.ratio;
-    $("ratioValue").textContent = `${state.ratio.toFixed(1)} : 1`;
-    $("massM").textContent = `${M.toFixed(1)} kg`;
-    $("paramM").textContent = `M = ${M.toFixed(1)} kg`;
-    $("captionM").textContent = M.toFixed(1);
-    updateCM();
-    buildBallPath();
-  }
-
-  function setStatus(text, cls){
-    const pill = $("statusPill");
-    if (!pill) return;
-    pill.textContent = text;
-    pill.classList.remove("active","paused","flash");
-    if (cls) pill.classList.add(cls);
+    const nArc = 90;
+    for (let i=1; i<=nArc; i++){
+      const p = motionAt(m0.tContact + m0.halfCycle * i / nArc);
+      pts.push(p);
+    }
+    $("fullTrail").setAttribute("d", pathFrom(pts));
   }
 
   function render(){
-    const p = (state.elapsed / CONFIG.period) % 1;
-    const q = 0.5 - 0.5 * Math.cos(Math.PI * 2 * p);
-    const pos = posAt(q);
-    const derivative = Math.sin(Math.PI * 2 * p);
-
-    $("ballGroup").setAttribute("transform", `translate(${pos.x.toFixed(2)} ${pos.y.toFixed(2)})`);
-    $("cartGroup").setAttribute("transform", `translate(${pos.shift.toFixed(2)} 0)`);
-    $("springCoil").setAttribute("d", springPath(Math.min(CONFIG.startX, pos.localX - CONFIG.ballR)));
-
-    const wheelAngle = -(pos.shift / 18) * 180 / Math.PI;
-    $("wheelL").setAttribute("transform", `translate(400 ${CONFIG.wheelY}) rotate(${wheelAngle.toFixed(1)})`);
-    $("wheelR").setAttribute("transform", `translate(560 ${CONFIG.wheelY}) rotate(${wheelAngle.toFixed(1)})`);
-
-    const moving = Math.abs(derivative) > 0.035;
-    $("ballArrowGroup").setAttribute("opacity", moving ? "1" : "0");
-    $("ballArrowGroup").setAttribute("transform", `translate(${pos.x.toFixed(1)} ${(pos.y-32).toFixed(1)})`);
-    $("ballArrowLine").setAttribute("d", derivative >= 0 ? "M0 0H32" : "M32 0H0");
-
-    const cartMoving = Math.abs(derivative) > 0.035;
-    $("cartArrowGroup").setAttribute("opacity", cartMoving ? "1" : "0");
-    $("cartArrowGroup").setAttribute("transform", "translate(660 390)");
-    $("cartArrowLine").setAttribute("d", derivative >= 0 ? "M54 0H0" : "M0 0H54");
-
-    const xball = (pos.x - CONFIG.startX) / CONFIG.scale;
-    const xcart = (-pos.shift) / CONFIG.scale;
-    const h = (CONFIG.platformY - CONFIG.ballR - pos.y) / CONFIG.scale;
-    const qPercent = q * 100;
-
-    $("heightValue").textContent = h.toFixed(2);
-    $("ballValue").textContent = xball.toFixed(2);
-    $("cartValue").textContent = xcart.toFixed(2);
-    $("ballRel").textContent = `${xball.toFixed(2)} m`;
-    $("cartRel").textContent = `${xcart.toFixed(2)} m`;
-    $("progressValue").textContent = `${Math.round(qPercent)}%`;
-    $("progressFill").style.width = `${qPercent}%`;
-
-    // 位移标注
-    const ballSpan = Math.abs(pos.x - CONFIG.startX);
-    const cartSpan = Math.abs(pos.cartLeft - CONFIG.cartLeft);
-    $("ballDim").setAttribute("opacity", ballSpan > 3 ? "1" : "0");
-    $("ballDimLine").setAttribute("d", `M${CONFIG.startX} 590 H${pos.x.toFixed(1)}`);
-    $("ballDimText").setAttribute("x", ((CONFIG.startX + pos.x) / 2).toFixed(1));
-    $("ballDimText").textContent = `x球 = ${xball.toFixed(2)} m`;
-
-    $("cartDim").setAttribute("opacity", cartSpan > 3 ? "1" : "0");
-    $("cartDimLine").setAttribute("d", `M${CONFIG.cartLeft} 550 H${pos.cartLeft.toFixed(1)}`);
-    $("cartDimText").setAttribute("x", ((CONFIG.cartLeft + pos.cartLeft) / 2).toFixed(1));
-    $("cartDimText").textContent = `x车 = ${xcart.toFixed(2)} m`;
-
-    let phaseText = "准备出发";
-    let observe = "小球向右、小车向左；两者的位移大小与质量成反比。";
-    if (q > 0.015 && q < 0.985){
-      if (q < 0.5){
-        if (pos.phase === "platform"){
-          phaseText = "水平段 · 接近圆弧";
-          observe = "小球沿水平段向右，小车向左退；系统质心保持不动。";
-        } else {
-          phaseText = "圆弧上升";
-          observe = "小球沿圆弧上滑，水平速度减小，小车继续向左。";
-        }
-      } else {
-        if (pos.phase === "arc"){
-          phaseText = "圆弧回落";
-          observe = "小球沿圆弧回落，小车向右返回；总动量仍为零。";
-        } else {
-          phaseText = "水平段 · 返回";
-          observe = "小球回到水平段，小车向右回到初始位置。";
-        }
-      }
+    const m0 = state.model;
+    let t = state.elapsed;
+    if (t >= m0.total){
+      state.elapsed = 0;
+      t = 0;
     }
-    if (Math.abs(q - 1) < 0.003){
-      phaseText = "最高点 · 瞬时静止";
-      observe = "相对水平位移达到最大，小球和小车瞬时静止；质心仍在原处。";
+    const p = motionAt(Math.min(t, m0.tTerminal));
+    const fade = t > m0.tTerminal ? clamp((t - m0.tTerminal) / fadeT, 0, 1) : 0;
+    $("stageFade").setAttribute("opacity", fade.toFixed(2));
+
+    $("ballGroup").setAttribute("transform", `translate(${p.x.toFixed(2)} ${p.y.toFixed(2)})`);
+    $("boardGroup").setAttribute("transform", `translate(${p.boardX.toFixed(2)} 0)`);
+
+    const cmX = (m * p.x + m0.M * (baseX + p.boardX + 170)) / (m + m0.M);
+    $("cmLine").setAttribute("x1", cmX.toFixed(1));
+    $("cmLine").setAttribute("x2", cmX.toFixed(1));
+    $("cmMarker").setAttribute("transform", `translate(${cmX.toFixed(1)} 150)`);
+    $("cmLabel").setAttribute("x", cmX.toFixed(1));
+
+    const movingBall = Math.abs(p.vBall) > 0.03;
+    $("ballArrowGroup").setAttribute("opacity", movingBall ? "1" : "0");
+    $("ballArrowGroup").setAttribute("transform", `translate(${p.x.toFixed(1)} ${(p.y-36).toFixed(1)})`);
+    $("ballArrowLine").setAttribute("d", p.vBall >= 0 ? "M0 0H34" : "M34 0H0");
+    $("ballArrowText").setAttribute("x", p.vBall >= 0 ? "17" : "17");
+
+    const movingBoard = Math.abs(p.vBoard) > 0.03;
+    $("boardArrowGroup").setAttribute("opacity", movingBoard ? "1" : "0");
+    $("boardArrowGroup").setAttribute("transform", `translate(${(baseX + p.boardX + 125).toFixed(1)} 292)`);
+    $("boardArrowLine").setAttribute("d", p.vBoard >= 0 ? "M0 0H44" : "M44 0H0");
+    $("boardArrowText").setAttribute("x", p.vBoard >= 0 ? "22" : "22");
+
+    const xBall = (p.x - startX) / scale;
+    const xBlock = p.boardX / scale;
+    const h = p.height;
+    $("ballSpeed").innerHTML = `${p.vBall.toFixed(2)}<small>m/s</small>`;
+    $("boardSpeed").innerHTML = `${p.vBoard.toFixed(2)}<small>m/s</small>`;
+    $("ballHeight").innerHTML = `${h.toFixed(2)}<small>m</small>`;
+    $("boardShift").innerHTML = `${xBlock.toFixed(2)}<small>m</small>`;
+    $("pTotal").textContent = `${(m * state.v0).toFixed(2)} N·s`;
+
+    $("ballDim").setAttribute("opacity", Math.abs(xBall) > 0.03 ? "1" : "0");
+    $("ballDimLine").setAttribute("d", `M${startX} 590 H${p.x.toFixed(1)}`);
+    $("ballDimText").setAttribute("x", ((startX + p.x) / 2).toFixed(1));
+    $("ballDimText").textContent = `x球 = ${xBall.toFixed(2)} m`;
+
+    $("blockDim").setAttribute("opacity", xBlock > 0.03 ? "1" : "0");
+    $("blockDimLine").setAttribute("d", `M${baseX} 540 H${(baseX + p.boardX).toFixed(1)}`);
+    $("blockDimText").setAttribute("x", ((baseX + baseX + p.boardX) / 2).toFixed(1));
+    $("blockDimText").textContent = `x块 = ${xBlock.toFixed(2)} m`;
+
+    let phaseText = "接近圆弧板";
+    if (p.phase === "climb") phaseText = "沿圆弧上滑";
+    if (p.phase === "descend") phaseText = "沿圆弧回落";
+    if (p.phase === "leave") phaseText = "离开圆弧板";
+    if (p.tau !== undefined && p.phase !== "approach" && p.phase !== "leave"){
+      if (Math.abs(p.phi - m0.theta) < 0.008 && Math.abs(p.vBall - p.vBoard) < 0.03) phaseText = "最高点 · 相对静止";
     }
     $("phaseText").textContent = phaseText;
-    $("observeText").innerHTML = `<b>观察重点：</b>${observe}`;
 
-    if (!state.playing) setStatus("已暂停", "paused");
-    else if (Math.abs(derivative) < 0.03) setStatus("转向 / 最高点", "flash");
-    else setStatus("运行中", "active");
+    const progress = clamp(t / m0.tTerminal, 0, 1);
+    $("progressFill").style.width = `${(progress * 100).toFixed(1)}%`;
+    $("progressNum").textContent = `${Math.round(progress * 100)}%`;
 
-    state.lastP = p;
+    const activePts = [];
+    const n = 90;
+    for (let i=0; i<=n; i++){
+      const tt = t * i / n;
+      const pp = motionAt(Math.min(tt, m0.tTerminal));
+      activePts.push({x:pp.x, y:pp.y});
+    }
+    $("activeTrail").setAttribute("d", pathFrom(activePts));
+
+    const playing = state.playing;
+    const btn = $("playBtn");
+    btn.classList.toggle("is-paused", !playing);
+    $("playIcon").textContent = playing ? "❚❚" : "▶";
+    $("playText").textContent = playing ? "暂停" : "继续";
+    $("playBtn").setAttribute("aria-label", playing ? "暂停动画" : "继续动画");
+  }
+
+  function setPlaying(playing){
+    state.playing = playing;
+    state.lastTs = performance.now();
+    render();
   }
 
   function tick(ts){
-    const dt = Math.min(0.08, (ts - state.lastTs) / 1000);
+    const dt = Math.min(0.06, (ts - state.lastTs) / 1000);
     state.lastTs = ts;
     if (state.playing){
       state.elapsed += dt * state.speed;
@@ -698,41 +668,28 @@ footer{padding:26px 0 40px;color:#8a98a9;font-size:10.5px;line-height:1.8}
     requestAnimationFrame(tick);
   }
 
-  function setPlaying(playing){
-    state.playing = playing;
-    const btn = $("playBtn");
-    btn.classList.toggle("is-paused", !playing);
-    btn.classList.toggle("is-playing", playing);
-    $("playIcon").textContent = playing ? "❚❚" : "▶";
-    $("playText").textContent = playing ? "暂停" : "继续";
-    btn.setAttribute("aria-label", playing ? "暂停动画" : "继续动画");
-    state.lastTs = performance.now();
-    setStatus(playing ? "运行中" : "已暂停", playing ? "active" : "paused");
-  }
-
   $("playBtn").addEventListener("click", () => setPlaying(!state.playing));
   $("resetBtn").addEventListener("click", () => {
     state.elapsed = 0;
-    state.lastP = -1;
     render();
     setPlaying(false);
   });
-
+  $("v0Range").addEventListener("input", e => {
+    state.v0 = Number(e.target.value);
+    $("v0Value").textContent = `${state.v0.toFixed(1)} m/s`;
+    e.target.style.setProperty("--fill", `${((state.v0 - 1) / 4.5) * 100}%`);
+    recompute();
+  });
   $("ratioRange").addEventListener("input", e => {
     state.ratio = Number(e.target.value);
-    state.elapsed = 0;
-    state.lastP = -1;
-    updateMass();
-    render();
-    e.target.style.setProperty("--fill", `${((state.ratio - CONFIG.ratioMin) / (CONFIG.ratioMax - CONFIG.ratioMin)) * 100}%`);
+    e.target.style.setProperty("--fill", `${((state.ratio - 1.5) / 2.5) * 100}%`);
+    recompute();
   });
-
   $("speedRange").addEventListener("input", e => {
     state.speed = Number(e.target.value);
     $("speedValue").textContent = `${state.speed.toFixed(1)}×`;
     e.target.style.setProperty("--fill", `${((state.speed - 0.5) / 1.1) * 100}%`);
   });
-
   document.addEventListener("keydown", e => {
     if (e.code === "Space" && !["INPUT","BUTTON"].includes(document.activeElement.tagName)){
       e.preventDefault();
@@ -740,25 +697,30 @@ footer{padding:26px 0 40px;color:#8a98a9;font-size:10.5px;line-height:1.8}
     }
   });
 
-  // 初始化
-  updateMass();
+  $("v0Range").style.setProperty("--fill", "66.7%");
+  $("ratioRange").style.setProperty("--fill", "60%");
   $("speedRange").style.setProperty("--fill", "45%");
-  $("ratioRange").style.setProperty("--fill", "66.7%");
 
-  const debugTime = Number(new URLSearchParams(window.location.search).get("t"));
-  if (Number.isFinite(debugTime) && debugTime >= 0){
-    state.elapsed = debugTime;
+  const params = new URLSearchParams(window.location.search);
+  const presetV0 = Number(params.get("v0"));
+  const presetRatio = Number(params.get("ratio"));
+  if (params.has("v0") && Number.isFinite(presetV0)) state.v0 = clamp(presetV0, 1, 5.5);
+  if (params.has("ratio") && Number.isFinite(presetRatio)) state.ratio = clamp(presetRatio, 1.5, 4);
+  $("v0Range").value = state.v0.toFixed(1);
+  $("ratioRange").value = state.ratio.toFixed(1);
+  $("v0Range").style.setProperty("--fill", `${((state.v0 - 1) / 4.5) * 100}%`);
+  $("ratioRange").style.setProperty("--fill", `${((state.ratio - 1.5) / 2.5) * 100}%`);
+  $("v0Value").textContent = `${state.v0.toFixed(1)} m/s`;
+
+  recompute();
+  const debugT = Number(new URLSearchParams(window.location.search).get("t"));
+  if (Number.isFinite(debugT) && debugT >= 0){
+    state.elapsed = debugT;
     state.playing = false;
-    $("playBtn").classList.add("is-paused");
-    $("playIcon").textContent = "▶";
-    $("playText").textContent = "继续";
-    $("playBtn").setAttribute("aria-label", "继续动画");
   }
-
   render();
   requestAnimationFrame(tick);
 })();
 </script>
 </body>
 </html>
-
