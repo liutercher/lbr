@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>机械波相向传播 · 干涉加强与减弱点 | EDU-546607</title>
+<style>
+:root{
+  --ink:#172337;--ink-2:#26364d;--muted:#68778b;--muted-2:#8a97a8;
+  --paper:#f4f7fb;--card:#fff;--line:#e2e8f1;--accent:#e25a2c;--accent-deep:#a83918;
+  --green:#2d8b6a;--blue:#3c6fae;--shadow:0 18px 50px rgba(31,48,75,.10);
+  --shadow-soft:0 8px 24px rgba(31,48,75,.07);--radius:20px;--max:1240px;
+  --sans:"Microsoft YaHei","PingFang SC","Noto Sans SC","Source Han Sans SC",system-ui,sans-serif;
+  --serif:"Source Han Serif SC","Songti SC","SimSun",Georgia,serif;--mono:Consolas,Georgia,serif;
+}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font-family:var(--sans);background:
+  radial-gradient(1000px 600px at 8% -10%,rgba(226,90,44,.10),transparent 62%),
+  radial-gradient(900px 540px at 94% 4%,rgba(60,111,174,.10),transparent 64%),var(--paper);min-height:100vh}
+.wrap{width:min(calc(100% - 44px),var(--max));margin:0 auto}
+.topbar{border-bottom:1px solid rgba(220,228,239,.8);background:rgba(244,247,251,.82);backdrop-filter:blur(18px)}
+.topbar-inner{display:flex;align-items:center;justify-content:space-between;gap:22px;min-height:70px;padding:10px 0}
+.brand{display:flex;align-items:center;gap:11px}
+.brand-mark{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(145deg,#1b2c44,#2d4565);color:#fff;font-family:var(--serif);font-size:23px;box-shadow:0 8px 18px rgba(23,35,55,.2)}
+.brand-copy b{display:block;font-size:15px;letter-spacing:.04em;color:#1b2c44}
+.brand-copy small{display:block;margin-top:2px;font-size:10px;letter-spacing:.17em;color:#8996a8}
+.topnav{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.topnav a{padding:7px 11px;border-radius:9px;font-size:12px;color:#64738a}
+.topnav a:hover{background:#fff;color:#1d2d45;box-shadow:0 4px 12px rgba(31,48,75,.06)}
+.hero{padding:34px 0 22px}
+.eyebrow{display:inline-flex;gap:9px;color:#8b5a35;font-size:11.5px;letter-spacing:.14em;font-weight:700}
+.eyebrow .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 5px rgba(226,90,44,.1)}
+h1{margin:12px 0 10px;font-family:var(--serif);font-size:clamp(30px,3.6vw,46px);line-height:1.12;letter-spacing:-.02em}
+.lead{max-width:720px;margin:0;color:#68788d;font-size:14.5px;line-height:1.9}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:16px}
+.chip{padding:6px 10px;border-radius:99px;background:#fffaf5;border:1px solid #efddcf;color:#96512f;font-size:11px;font-weight:700}
+.chip.green{background:#f2f9f5;border-color:#d5e9df;color:#397d65}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;align-items:start}
+.stage-column{min-width:0;display:grid;gap:14px}
+.stage-card{background:#fff;border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:var(--shadow)}
+.stage-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 17px;border-bottom:1px solid #edf1f6}
+.stage-title{display:flex;align-items:center;gap:8px;color:#24384e;font-size:12px;font-weight:800}
+.stage-title i{width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.legend{display:flex;gap:13px;flex-wrap:wrap;justify-content:flex-end;font-size:9.5px;color:#6d7d91}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.sw{width:13px;height:2px;border-radius:2px}
+.sw.w1{background:#78b7ff}.sw.w2{background:#ffb27b}.sw.result{background:#ffe08a}.sw.strong{background:#ff8a3d}.sw.weak{background:#53c6a7}
+.stage{display:block;width:100%;height:auto;background:#0b2330}
+.stage-foot{padding:10px 17px 12px;border-top:1px solid #edf1f6;color:#7e8c9d;font-size:9.5px;line-height:1.65}
+.stage-controls{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:11px 17px 13px;border-top:1px solid #edf1f6}
+.transport{display:flex;gap:8px;flex:none}
+.play{height:38px;padding:0 14px;border:none;border-radius:11px;background:var(--navy,#1b2c44);color:#fff;font-size:12px;font-weight:800;box-shadow:0 8px 20px rgba(11,35,48,.18)}
+.ghost-btn{height:38px;padding:0 11px;border-radius:10px;border:1px solid #dbe4ee;background:#fff;color:#53677d;font-size:11px}
+.speed-box{width:210px;display:grid;gap:3px}
+.speed-head{display:flex;justify-content:space-between;font-size:10.5px;color:#64768b}
+.speed-head output{font-family:var(--mono);color:var(--accent-deep);font-weight:800}
+.time-box{font-size:10px;color:#64768b;white-space:nowrap}
+.time-box b{font-family:var(--mono);font-size:12px;color:#2a4057;margin-left:3px}
+.play-state{margin-left:auto;font-size:10px;color:#8b99a9}
+.panel{background:#fff;border:1px solid var(--line);border-radius:20px;padding:14px 17px;box-shadow:var(--shadow-soft)}
+.panel-row{display:grid;grid-template-columns:repeat(3,minmax(150px,1fr));gap:14px 18px}
+.control{min-width:0}
+.control-head{display:flex;justify-content:space-between;gap:8px;margin-bottom:5px}
+.control-head label{font-size:10.5px;color:#64768b;font-weight:700}
+.control-head output{font-family:var(--mono);font-size:12px;color:var(--accent-deep);font-weight:800;white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--accent);height:20px;margin:0}
+.control small{display:block;margin-top:2px;color:#9ba7b4;font-size:8.5px}
+.options{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:16px;padding-top:4px;font-size:10px;color:#64768b}
+.options label{display:inline-flex;align-items:center;gap:6px}
+.side{display:grid;gap:12px}
+.side-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:15px 16px;box-shadow:var(--shadow-soft)}
+.side-kicker{font-size:9px;letter-spacing:.15em;color:#97a3b2;font-weight:800;text-transform:uppercase}
+.side-card h3{margin:5px 0 10px;font-size:16px;color:#21364a}
+.side-card p{margin:0;color:#748397;font-size:10.5px;line-height:1.8}
+.eq{margin:10px 0 8px;padding:11px 9px;border-radius:11px;background:#fbf8f3;border:1px solid #f0dfd2;text-align:center;font-family:var(--serif);font-size:15px;color:#263b50}
+.eq b{color:var(--accent)}
+.eq small{display:block;margin-top:5px;font-family:var(--sans);font-size:9.5px;color:#9a7d6b}
+.live{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}
+.live div{background:#f7f9fc;border:1px solid #edf2f8;border-radius:9px;padding:8px 9px}
+.live span{display:block;font-size:9px;color:#93a1b1}
+.live b{display:block;margin-top:3px;font-family:var(--mono);font-size:13px;color:#2a4057}
+.live .hot{border-color:#f0d3c4;background:#fff8f3}.live .hot b{color:var(--accent-deep)}
+.verdict{margin-top:9px;padding:9px 10px;border-radius:10px;background:#f2f9f5;border:1px solid #d7eade;color:#2f8269;font-size:11px;font-weight:700}
+.verdict.weak{background:#fff5f2;border-color:#f2d6ce;color:#a83918}
+.pt-list{display:grid;gap:6px;margin-top:9px;max-height:180px;overflow:auto}
+.pt-row{display:grid;grid-template-columns:52px 1fr 72px;gap:8px;align-items:center;padding:7px 9px;border-radius:9px;background:#f7f9fc;font-size:9.5px}
+.pt-row strong{font-family:var(--mono);font-size:10px}
+.pt-row .dr{color:#64768b;text-align:right}
+.pt-row.strong{background:#fff4ec;border-color:#f0d3c4}.pt-row.weak{background:#eef9f5;border-color:#d5eadf}
+.note{margin-top:9px;color:#8b99a9;font-size:9px;line-height:1.7}
+footer{margin:26px 0 24px;color:#8b99a9;font-size:10px;text-align:center}
+@media(max-width:1020px){.workspace{grid-template-columns:1fr}.panel-row{grid-template-columns:1fr 1fr}}
+@media(max-width:640px){.panel-row{grid-template-columns:1fr}.stage-controls{gap:12px}.speed-box{width:100%}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <div class="brand">
+      <div class="brand-mark">Φ</div>
+      <div class="brand-copy"><b>EDU-546607 · 高中物理</b><small>WAVE INTERFERENCE</small></div>
+    </div>
+    <nav class="topnav">
+      <a href="index.html">课件主页</a>
+      <a href="#formula">计算依据</a>
+      <a href="#inspector">观察点</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <div class="eyebrow"><span class="dot"></span> 机械波 · 两列相干波相向传播</div>
+    <h1>干涉中的<em style="color:var(--accent);font-style:normal">加强点</em>与<em style="color:var(--green);font-style:normal">减弱点</em></h1>
+    <p class="lead">左波源向右传播、右波源向左传播，两列波在同一介质中叠加。通过波长、波源间距、振幅和观察点位置，可实时查看路程差、振幅以及该点属于加强还是减弱。</p>
+    <div class="chips">
+      <span class="chip">可调波长 λ</span>
+      <span class="chip">可调波源间距 D</span>
+      <span class="chip green">同相相干波</span>
+      <span class="chip">路程差判定</span>
+    </div>
+  </section>
+
+  <div class="workspace">
+    <div class="stage-column">
+      <section class="stage-card">
+        <div class="stage-head">
+          <div class="stage-title"><i></i><span>实时干涉图样 · 分波与合波</span></div>
+          <div class="legend">
+            <span><i class="sw w1"></i>向右波</span>
+            <span><i class="sw w2"></i>向左波</span>
+            <span><i class="sw result"></i>合振动</span>
+            <span><i class="sw strong"></i>加强点</span>
+            <span><i class="sw weak"></i>减弱点</span>
+          </div>
+        </div>
+
+        <svg class="stage" id="svgStage" viewBox="0 0 1200 560" role="img" aria-label="两列机械波相向传播形成干涉的动画">
+          <defs>
+            <pattern id="grid" width="54" height="54" patternUnits="userSpaceOnUse">
+              <path d="M0 0H54M0 0V54" fill="none" stroke="#ffffff" stroke-opacity=".05"/>
+            </pattern>
+          </defs>
+          <rect width="1200" height="560" fill="#0b2330"/>
+          <rect width="1200" height="560" fill="url(#grid)"/>
+          <line x1="60" y1="280" x2="1140" y2="280" stroke="#6d8b99" stroke-width="1.4" opacity=".7"/>
+          <g id="axisTicks" opacity=".75"></g>
+
+          <g id="markLayer"></g>
+          <path id="wave1Path" fill="none" stroke="#78b7ff" stroke-width="2.2" opacity=".72"/>
+          <path id="wave2Path" fill="none" stroke="#ffb27b" stroke-width="2.2" opacity=".72"/>
+          <path id="resultPath" fill="none" stroke="#ffe08a" stroke-width="3.4" opacity=".98"/>
+
+          <g id="inspectorLayer"></g>
+          <g id="sourceLayer"></g>
+
+          <text x="58" y="62" fill="#9fb5c0" font-size="10">两波源同相；蓝波向右，橙波向左，黄线为合振动</text>
+          <text x="1142" y="62" fill="#6f8b99" text-anchor="end" font-size="9">横坐标 x / m</text>
+        </svg>
+
+        <div class="stage-foot">
+          <span><b>观察方法：</b>橙色圆点为路程差等于整波长的加强点，绿色圆点为路程差等于半波长奇数倍的减弱点；拖动“观察点”可查看任意位置的计算过程。</span>
+        </div>
+
+        <div class="stage-controls">
+          <div class="transport">
+            <button class="play" id="playBtn" aria-label="暂停动画">暂停</button>
+            <button class="ghost-btn" id="resetBtn">重播</button>
+          </div>
+          <div class="speed-box">
+            <div class="speed-head"><label for="speedRange">播放速度</label><output id="speedOut">1.00×</output></div>
+            <input id="speedRange" type="range" min="0.25" max="2" step="0.05" value="1">
+          </div>
+          <span class="time-box">起振时刻 <b id="liveTime">0.00 s</b></span>
+          <span class="play-state" id="playState">播放中</span>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="参数控制">
+        <div class="panel-row">
+          <div class="control">
+            <div class="control-head"><label for="lambdaRange">波长 λ</label><output id="lambdaOut">0.80 m</output></div>
+            <input id="lambdaRange" type="range" min="0.40" max="1.20" step="0.05" value="0.80">
+            <small>改变相邻加强/减弱点间距</small>
+          </div>
+          <div class="control">
+            <div class="control-head"><label for="distanceRange">波源间距 D</label><output id="distanceOut">4.00 m</output></div>
+            <input id="distanceRange" type="range" min="2.00" max="6.00" step="0.20" value="4.00">
+            <small>两波源之间的距离</small>
+          </div>
+          <div class="control">
+            <div class="control-head"><label for="ampRange">单波振幅 A₀</label><output id="ampOut">0.22 m</output></div>
+            <input id="ampRange" type="range" min="0.12" max="0.32" step="0.01" value="0.22">
+            <small>加强点振幅最大为 2A₀</small>
+          </div>
+          <div class="control">
+            <div class="control-head"><label for="speedWaveRange">波速 v</label><output id="waveSpeedOut">2.00 m/s</output></div>
+            <input id="speedWaveRange" type="range" min="1.50" max="3.00" step="0.10" value="2.00">
+            <small>v = λ f，频率随波长联动</small>
+          </div>
+          <div class="control" id="inspector">
+            <div class="control-head"><label for="probeRange">观察点 x</label><output id="probeOut">4.00 m</output></div>
+            <input id="probeRange" type="range" min="0.20" max="7.80" step="0.05" value="4.00">
+            <small>黑色竖线对应的位置</small>
+          </div>
+          <div class="options">
+            <label><input type="checkbox" id="showWaves" checked> 显示两列分波</label>
+            <label><input type="checkbox" id="showResult" checked> 显示合振动</label>
+            <label><input type="checkbox" id="showMarks" checked> 显示加强 / 减弱点</label>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <aside class="side">
+      <div class="side-card" id="formula">
+        <div class="side-kicker">KEY CALCULATION</div>
+        <h3>加强点与减弱点怎么算</h3>
+        <p>设两波源 S₁、S₂ 同相，观察点为 P，两波传到 P 点的路程分别为 r₁、r₂，则路程差为：</p>
+        <div class="eq">Δr = |PS₁ − PS₂| = |r₁ − r₂|</div>
+        <div class="eq" style="margin-top:8px;background:#fff;border-color:#e2e8f1">
+          加强点：Δr = nλ<br><small>n = 0, 1, 2 …；等幅时振幅 A = 2A₀</small>
+        </div>
+        <div class="eq" style="margin-top:8px;background:#fff;border-color:#e2e8f1">
+          减弱点：Δr = (2n+1)λ/2<br><small>n = 0, 1, 2 …；等幅时振幅 A = 0</small>
+        </div>
+        <p class="note">任意位置的合振幅按相位差计算：<b>A = 2A₀|cos(πΔr/λ)|</b>。若两波源反相，加强与减弱条件互换。</p>
+      </div>
+
+      <div class="side-card">
+        <div class="side-kicker">LIVE INSPECTOR</div>
+        <h3>当前观察点</h3>
+        <div class="live">
+          <div><span>到 S₁ 距离 r₁</span><b id="liveR1">—</b></div>
+          <div><span>到 S₂ 距离 r₂</span><b id="liveR2">—</b></div>
+          <div><span>路程差 Δr</span><b id="liveDr">—</b></div>
+          <div class="hot"><span>合振幅 A</span><b id="liveA">—</b></div>
+        </div>
+        <div class="verdict" id="verdict">—</div>
+      </div>
+
+      <div class="side-card">
+        <div class="side-kicker">POINT LIST</div>
+        <h3>图中标出的特征点</h3>
+        <div class="pt-list" id="pointList"></div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<footer>EDU-546607 · 单文件 HTML · 可离线投影</footer>
+
+<script>
+(function(){
+"use strict";
+const $ = id => document.getElementById(id);
+const L = 8.0, PX = 1080, AX = 60, CY = 280, YS = 170;
+const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
+const state = {
+  lambda:0.80, D:4.00, A0:0.22, v:2.00, probe:4.00,
+  t:0, playing:true, speed:1.0, showWaves:true, showResult:true, showMarks:true
+};
+
+function geometry(){
+  const center = L/2;
+  return { center, D: state.D, x1:center-state.D/2, x2:center+state.D/2 };
+}
+function px(x){ return AX + (x/L)*PX; }
+function py(y){ return CY - y*YS; }
+
+function waveAt(x, t){
+  const g = geometry();
+  const k = 2*Math.PI/state.lambda;
+  const omega = state.v*k;
+  const s1 = x - g.x1;
+  const reach1 = s1 >= 0 && s1 <= state.v*t + 1e-9;
+  const y1 = reach1 ? state.A0*Math.sin(k*s1 - omega*t) : 0;
+  const s2 = g.x2 - x;
+  const reach2 = s2 >= 0 && s2 <= state.v*t + 1e-9;
+  const y2 = reach2 ? state.A0*Math.sin(k*s2 - omega*t) : 0;
+  return { y1, y2, y:y1+y2 };
+}
+function amplitudeAt(x){
+  const g=geometry();
+  const r1=Math.abs(x-g.x1), r2=Math.abs(x-g.x2);
+  const dr=Math.abs(r1-r2);
+  const A=2*state.A0*Math.abs(Math.cos(Math.PI*dr/state.lambda));
+  return {r1,r2,dr,A};
+}
+function buildPath(fn){
+  const N=180, pts=[];
+  for(let i=0;i<=N;i++){
+    const x=L*i/N;
+    const y=fn(x);
+    pts.push(`${i?"L":"M"}${px(x).toFixed(1)} ${py(y).toFixed(1)}`);
+  }
+  return pts.join(" ");
+}
+
+function renderAxis(){
+  const g=$("axisTicks");
+  let html="";
+  for(let x=0;x<=L;x+=1){
+    html+=`<line x1="${px(x)}" y1="274" x2="${px(x)}" y2="286" stroke="#6d8b99" stroke-width="1"/>`;
+    html+=`<text x="${px(x)}" y="306" fill="#7d98a5" font-size="9" text-anchor="middle">${x}</text>`;
+  }
+  g.innerHTML=html;
+}
+
+function markPoints(){
+  const g=geometry(), pts=[];
+  for(let n=0; ;n++){
+    const dr=n*state.lambda;
+    const off=dr/2;
+    if(off>g.D/2+1e-9) break;
+    if(n===0){pts.push({type:"strong",x:g.center,dr});continue;}
+    pts.push({type:"strong",x:g.center-off,dr});
+    pts.push({type:"strong",x:g.center+off,dr});
+  }
+  for(let n=0; ;n++){
+    const dr=(2*n+1)*state.lambda/2;
+    const off=dr/2;
+    if(off>g.D/2+1e-9) break;
+    pts.push({type:"weak",x:g.center-off,dr});
+    pts.push({type:"weak",x:g.center+off,dr});
+  }
+  return pts.sort((a,b)=>a.x-b.x);
+}
+
+function renderMarks(){
+  const layer=$("markLayer");
+  if(!state.showMarks){layer.innerHTML="";return;}
+  const pts=markPoints();
+  let html="";
+  pts.forEach(p=>{
+    const color=p.type==="strong"?"#ff8a3d":"#53c6a7";
+    const label=p.type==="strong"?"加强":"减弱";
+    html+=`<line x1="${px(p.x)}" y1="280" x2="${px(p.x)}" y2="${p.type==='strong'?188:238}" stroke="${color}" stroke-width="1" stroke-dasharray="3 5" opacity=".62"/>`;
+    html+=`<circle cx="${px(p.x)}" cy="280" r="6" fill="${color}" opacity=".95"/>`;
+    if(p.type==="strong") html+=`<text x="${px(p.x)}" y="178" fill="${color}" font-size="9" text-anchor="middle">${label}</text>`;
+  });
+  layer.innerHTML=html;
+}
+
+function renderSources(){
+  const g=geometry();
+  const f1=Math.min(L,g.x1+state.v*state.t);
+  const f2=Math.max(0,g.x2-state.v*state.t);
+  $("sourceLayer").innerHTML=`
+    <circle cx="${px(f1)}" cy="280" r="4" fill="none" stroke="#78b7ff" stroke-width="1.6" opacity=".9"/>
+    <circle cx="${px(f2)}" cy="280" r="4" fill="none" stroke="#ffb27b" stroke-width="1.6" opacity=".9"/>
+    <circle cx="${px(g.x1)}" cy="280" r="11" fill="#78b7ff" stroke="#e8f3ff" stroke-width="1.5"/>
+    <text x="${px(g.x1)}" y="252" fill="#cfe7ff" font-size="11" text-anchor="middle" font-weight="700">S₁</text>
+    <text x="${px(g.x1)+34}" y="276" fill="#78b7ff" font-size="9">→</text>
+    <circle cx="${px(g.x2)}" cy="280" r="11" fill="#ffb27b" stroke="#ffe8d8" stroke-width="1.5"/>
+    <text x="${px(g.x2)}" y="252" fill="#ffe0c9" font-size="11" text-anchor="middle" font-weight="700">S₂</text>
+    <text x="${px(g.x2)-34}" y="276" fill="#ffb27b" font-size="9">←</text>`;
+}
+
+function renderWaves(){
+  $("wave1Path").style.display=state.showWaves?"":"none";
+  $("wave2Path").style.display=state.showWaves?"":"none";
+  $("resultPath").style.display=state.showResult?"":"none";
+  if(state.showWaves){
+    $("wave1Path").setAttribute("d", buildPath(x=>waveAt(x,state.t).y1));
+    $("wave2Path").setAttribute("d", buildPath(x=>waveAt(x,state.t).y2));
+  }
+  if(state.showResult) $("resultPath").setAttribute("d", buildPath(x=>waveAt(x,state.t).y));
+}
+
+function verdictFor(dr){
+  const tol=state.lambda/8;
+  const nS=Math.round(dr/state.lambda);
+  const nW=Math.round((2*dr/state.lambda-1)/2);
+  if(Math.abs(dr-nS*state.lambda)<=tol) return {kind:"strong",text:`加强点：Δr = ${nS}λ`};
+  if(Math.abs(dr-(2*nW+1)*state.lambda/2)<=tol) return {kind:"weak",text:`减弱点：Δr = ${2*nW+1}λ/2`};
+  return {kind:"middle",text:`中间状态：振幅由 2A₀|cos(πΔr/λ)| 决定`};
+}
+
+function renderInspector(){
+  const x=state.probe, p=amplitudeAt(x), v=verdictFor(p.dr);
+  const y=waveAt(x,state.t).y;
+  $("inspectorLayer").innerHTML=`
+    <line x1="${px(x)}" y1="120" x2="${px(x)}" y2="340" stroke="#e8edf3" stroke-width="1.2" stroke-dasharray="5 6" opacity=".8"/>
+    <circle cx="${px(x)}" cy="${py(y)}" r="7" fill="#fff" stroke="#172337" stroke-width="2"/>
+    <text x="${px(x)}" y="112" fill="#e8edf3" font-size="10" text-anchor="middle">P</text>`;
+  $("liveR1").textContent=p.r1.toFixed(2)+" m";
+  $("liveR2").textContent=p.r2.toFixed(2)+" m";
+  $("liveDr").textContent=p.dr.toFixed(2)+" m";
+  $("liveA").textContent=p.A.toFixed(2)+" m";
+  const box=$("verdict");
+  box.textContent=v.text;
+  box.className="verdict"+(v.kind==="weak"?" weak":"");
+}
+
+function renderPointList(){
+  const pts=markPoints();
+  $("pointList").innerHTML=pts.map(p=>{
+    const label=p.type==="strong"?"加强":"减弱";
+    return `<div class="pt-row ${p.type}"><strong>${label}</strong><span>x = ${p.x.toFixed(2)} m</span><span class="dr">Δr = ${p.dr.toFixed(2)} m</span></div>`;
+  }).join("") || `<div class="pt-row">当前范围内没有标出的特征点</div>`;
+}
+
+function render(){
+  renderAxis();renderSources();renderMarks();renderWaves();renderInspector();renderPointList();
+  $("liveTime").textContent=state.t.toFixed(2)+" s";
+}
+
+function setPlaying(v){
+  state.playing=v;
+  $("playBtn").textContent=v?"暂停":"继续";
+  $("playState").textContent=v?"播放中":"已暂停";
+}
+let last=0;
+function loop(ts){
+  if(!last) last=ts;
+  const dt=Math.min(0.05,(ts-last)/1000);
+  last=ts;
+  if(state.playing) state.t+=dt*state.speed;
+  render();
+  requestAnimationFrame(loop);
+}
+
+function refreshOutputs(){
+  $("lambdaOut").textContent=state.lambda.toFixed(2)+" m";
+  $("distanceOut").textContent=state.D.toFixed(2)+" m";
+  $("ampOut").textContent=state.A0.toFixed(2)+" m";
+  $("waveSpeedOut").textContent=state.v.toFixed(2)+" m/s";
+  $("probeOut").textContent=state.probe.toFixed(2)+" m";
+  $("speedOut").textContent=state.speed.toFixed(2)+"×";
+}
+$("lambdaRange").addEventListener("input",e=>{state.lambda=parseFloat(e.target.value);refreshOutputs();render();});
+$("distanceRange").addEventListener("input",e=>{state.D=parseFloat(e.target.value);const g=geometry();state.probe=clamp(state.probe,g.x1,g.x2);refreshOutputs();render();});
+$("ampRange").addEventListener("input",e=>{state.A0=parseFloat(e.target.value);refreshOutputs();render();});
+$("speedWaveRange").addEventListener("input",e=>{state.v=parseFloat(e.target.value);refreshOutputs();render();});
+$("probeRange").addEventListener("input",e=>{state.probe=parseFloat(e.target.value);refreshOutputs();render();});
+$("speedRange").addEventListener("input",e=>{state.speed=parseFloat(e.target.value);refreshOutputs();});
+$("showWaves").addEventListener("change",e=>{state.showWaves=e.target.checked;render();});
+$("showResult").addEventListener("change",e=>{state.showResult=e.target.checked;render();});
+$("showMarks").addEventListener("change",e=>{state.showMarks=e.target.checked;render();});
+$("playBtn").addEventListener("click",()=>setPlaying(!state.playing));
+$("resetBtn").addEventListener("click",()=>{state.t=0;setPlaying(true);render();});
+
+refreshOutputs();render();requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
