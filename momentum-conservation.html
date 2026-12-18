@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>验证动量守恒定律 · 气垫导轨实验模拟</title>
+<style>
+  :root{
+    --ink:#1f2d3d; --ink2:#5b6b7d; --line:#d8e2ec; --bg:#eef3f8;
+    --card:#ffffff; --blue:#2f6fb0; --orange:#e08a3c; --green:#2f8f5b; --red:#c0504d;
+    --shadow:0 6px 22px rgba(30,60,90,.12);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Noto Sans SC","Microsoft YaHei","PingFang SC",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6;padding:18px}
+  .wrap{max-width:1180px;margin:0 auto}
+  header{margin-bottom:14px}
+  header h1{font-size:22px;font-weight:700}
+  header p{color:var(--ink2);font-size:13px;margin-top:4px}
+  .formula{display:inline-flex;gap:18px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 16px;margin-top:10px;font-size:14px}
+  .formula b{color:var(--blue)}
+  .grid{display:grid;grid-template-columns:1fr 320px;gap:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:16px}
+  .card h2{font-size:15px;margin-bottom:10px}
+  /* 舞台 */
+  .stage{width:100%}
+  svg{width:100%;height:auto;display:block}
+  .status{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:13px;color:var(--ink2)}
+  .status b{color:var(--ink)}
+  .pill{padding:2px 10px;border-radius:20px;background:#eaf2fb;color:var(--blue);font-weight:600}
+  /* 控制面板 */
+  .ctl{display:flex;flex-direction:column;gap:12px}
+  .field label{display:block;font-size:12.5px;color:var(--ink2);margin-bottom:3px}
+  .field input,.field select{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:8px;font-size:14px;background:#fff;color:var(--ink)}
+  .field input:focus,.field select:focus{outline:none;border-color:var(--blue)}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .btns{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+  .btn{padding:10px 12px;border:none;border-radius:9px;font-size:14px;font-weight:600;cursor:pointer;background:#e7eef5;color:var(--ink);transition:.15s}
+  .btn:hover{filter:brightness(.97)}
+  .btn.primary{background:var(--blue);color:#fff}
+  .btn.green{background:var(--green);color:#fff}
+  .btn.ghost{background:#f2f6fa}
+  .note{font-size:12px;color:var(--ink2);background:#f6f9fc;border-radius:8px;padding:9px 11px}
+  .note b{color:var(--ink)}
+  /* 数据表 */
+  .table-card{margin-top:16px}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th,td{border:1px solid var(--line);padding:7px 6px;text-align:center;white-space:nowrap}
+  th{background:#f0f6fc;color:var(--ink2);font-weight:600}
+  td.good{color:var(--green);font-weight:600}
+  .sumline{display:flex;gap:22px;flex-wrap:wrap;margin:10px 0;font-size:14px}
+  .sumline .box{background:#f6f9fc;border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+  .sumline .box .k{font-size:12px;color:var(--ink2)}
+  .sumline .box .v{font-size:18px;font-weight:700;color:var(--blue)}
+  .hide{display:none}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>验证动量守恒定律 · 气垫导轨实验模拟</h1>
+    <p>一维碰撞：用光电门测挡光片通过的时间 Δt，由 v = Δx/Δt 求速度，验证碰撞前后总动量是否守恒。</p>
+    <div class="formula">
+      <span>测速：<b>v = Δx / Δt</b>（Δx 为挡光片宽度）</span>
+      <span>动量守恒：<b>m₁v₁ + m₂v₂ = m₁v₁′ + m₂v₂′</b></span>
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- ============ 舞台 ============ -->
+    <div class="card">
+      <h2>实验装置（气垫导轨 + 光电门）</h2>
+      <svg class="stage" viewBox="0 0 1000 380" id="stage" aria-label="气垫导轨模拟">
+        <!-- 导轨底座 -->
+        <rect x="50" y="250" width="900" height="22" rx="4" fill="#c9d6e2"/>
+        <rect x="50" y="250" width="900" height="7" fill="#a9bccd"/>
+        <!-- 气垫孔示意 -->
+        <g fill="#8fa6b8">
+          <circle cx="90" cy="261" r="2.4"/><circle cx="140" cy="261" r="2.4"/><circle cx="190" cy="261" r="2.4"/>
+          <circle cx="340" cy="261" r="2.4"/><circle cx="390" cy="261" r="2.4"/><circle cx="440" cy="261" r="2.4"/>
+          <circle cx="560" cy="261" r="2.4"/><circle cx="610" cy="261" r="2.4"/><circle cx="660" cy="261" r="2.4"/>
+          <circle cx="810" cy="261" r="2.4"/><circle cx="860" cy="261" r="2.4"/><circle cx="910" cy="261" r="2.4"/>
+        </g>
+        <!-- 调平脚 -->
+        <g stroke="#7d93a6" stroke-width="5" stroke-linecap="round">
+          <line x1="90" y1="272" x2="78" y2="300"/><line x1="910" y1="272" x2="922" y2="300"/>
+        </g>
+
+        <!-- 光电门 G1 -->
+        <g id="gate1">
+          <rect x="244" y="150" width="12" height="100" fill="#5b6b7d"/>
+          <rect x="232" y="150" width="36" height="10" rx="3" fill="#5b6b7d"/>
+          <circle id="lamp1" cx="250" cy="138" r="9" fill="#c9d6e2"/>
+          <text x="250" y="120" text-anchor="middle" font-size="14" fill="#1f2d3d" font-weight="600">G1</text>
+          <text id="dt1" x="250" y="300" text-anchor="middle" font-size="12" fill="#5b6b7d">Δt₁ = —</text>
+        </g>
+        <!-- 光电门 G2 -->
+        <g id="gate2">
+          <rect x="714" y="150" width="12" height="100" fill="#5b6b7d"/>
+          <rect x="702" y="150" width="36" height="10" rx="3" fill="#5b6b7d"/>
+          <circle id="lamp2" cx="720" cy="138" r="9" fill="#c9d6e2"/>
+          <text x="720" y="120" text-anchor="middle" font-size="14" fill="#1f2d3d" font-weight="600">G2</text>
+          <text id="dt2" x="720" y="300" text-anchor="middle" font-size="12" fill="#5b6b7d">Δt₂ = —</text>
+        </g>
+
+        <!-- 碰撞闪光 -->
+        <circle id="flash" cx="500" cy="200" r="0" fill="rgba(224,138,60,.25)" stroke="#e08a3c" stroke-width="2" class="hide"/>
+
+        <!-- 滑块 A -->
+        <g id="blockA">
+          <rect x="-43" y="196" width="86" height="46" rx="6" fill="#2f6fb0"/>
+          <rect x="-10" y="180" width="20" height="16" fill="#fff" stroke="#2f6fb0"/>
+          <text x="0" y="224" text-anchor="middle" font-size="15" fill="#fff" font-weight="700">A</text>
+          <!-- 撞针（完全非弹性） -->
+          <g id="pinA" class="hide">
+            <polygon points="43,208 58,219 43,230" fill="#37475a"/>
+          </g>
+          <!-- 弹性碰撞架（弹性） -->
+          <g id="elasticA" class="hide">
+            <rect x="43" y="206" width="9" height="26" rx="2" fill="#37475a"/>
+            <rect x="52" y="211" width="6" height="16" rx="2" fill="#9fb6c9"/>
+          </g>
+        </g>
+        <!-- 滑块 B -->
+        <g id="blockB">
+          <rect x="-43" y="196" width="86" height="46" rx="6" fill="#e08a3c"/>
+          <rect x="-10" y="180" width="20" height="16" fill="#fff" stroke="#e08a3c"/>
+          <text x="0" y="224" text-anchor="middle" font-size="15" fill="#fff" font-weight="700">B</text>
+          <!-- 橡皮泥（完全非弹性） -->
+          <rect id="clayB" x="-58" y="206" width="15" height="26" rx="4" fill="#8a6d5a" class="hide"/>
+          <!-- 弹性碰撞架（弹性） -->
+          <g id="elasticB" class="hide">
+            <rect x="-52" y="206" width="9" height="26" rx="2" fill="#37475a"/>
+            <rect x="-58" y="211" width="6" height="16" rx="2" fill="#e8b583"/>
+          </g>
+        </g>
+
+        <!-- 反冲弹性弹片（两滑块之间，剪断前保留） -->
+        <g id="recoilSpring" class="hide">
+          <rect id="leafL" x="0" y="204" width="5" height="30" rx="2" fill="#7d93a6"/>
+          <rect id="leafR" x="0" y="204" width="5" height="30" rx="2" fill="#7d93a6"/>
+        </g>
+
+        <!-- 剪断前拉住两滑块的水平细线 -->
+        <g id="tieStrings" class="hide">
+          <line id="tieLine" x1="0" y1="165" x2="0" y2="165" stroke="#37475a" stroke-width="2" stroke-linecap="round"/>
+          <circle id="tieKnot" cx="500" cy="165" r="4" fill="#37475a"/>
+          <text x="500" y="152" text-anchor="middle" font-size="12" fill="#37475a">细线</text>
+        </g>
+
+        <!-- 速度箭头 A -->
+        <g id="arrowA" stroke="#2f6fb0" stroke-width="4" fill="#2f6fb0" class="hide">
+          <line id="arrowALine" x1="0" y1="172" x2="0" y2="172"/>
+          <polygon id="arrowAHead" points="0,168 8,172 0,176"/>
+        </g>
+        <!-- 速度箭头 B -->
+        <g id="arrowB" stroke="#e08a3c" stroke-width="4" fill="#e08a3c" class="hide">
+          <line id="arrowBLine" x1="0" y1="172" x2="0" y2="172"/>
+          <polygon id="arrowBHead" points="0,168 8,172 0,176"/>
+        </g>
+      </svg>
+
+      <div class="status">
+        <span>状态：<span class="pill" id="statusText">未开始</span></span>
+        <span>当前模式：<b id="modeText">弹性碰撞</b></span>
+      </div>
+      <div class="sumline">
+        <div class="box"><div class="k">碰撞前总动量 p前 (kg·m/s)</div><div class="v" id="pBefore">—</div></div>
+        <div class="box"><div class="k">碰撞后总动量 p后 (kg·m/s)</div><div class="v" id="pAfter">—</div></div>
+        <div class="box"><div class="k">相对误差</div><div class="v" id="relErr">—</div></div>
+      </div>
+    </div>
+
+    <!-- ============ 控制面板 ============ -->
+    <div class="card ctl">
+      <h2>实验设置</h2>
+      <div class="field">
+        <label>碰撞方式</label>
+        <select id="mode">
+          <option value="elastic">弹性碰撞（能量损失小）</option>
+          <option value="plastic">完全非弹性碰撞（碰后共速）</option>
+          <option value="recoil">弹簧片弹开（反冲，初始静止）</option>
+        </select>
+      </div>
+      <div class="row2">
+        <div class="field"><label>滑块 A 质量 m₁ (g)</label><input type="number" id="m1" value="200" min="50" max="600" step="10"></div>
+        <div class="field"><label>滑块 B 质量 m₂ (g)</label><input type="number" id="m2" value="200" min="50" max="600" step="10"></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label>挡光片宽度 Δx (cm)</label><input type="number" id="deltaX" value="1.0" min="0.2" max="5" step="0.1"></div>
+        <div class="field" id="recoilVBox" class="hide"><label>B 分离速度 (m/s)</label><input type="number" id="recoilV" value="0.40" min="0.1" max="1.5" step="0.05"></div>
+      </div>
+      <div id="vBox">
+        <div class="row2">
+          <div class="field"><label>A 初速度 v₁ (m/s)</label><input type="number" id="v1" value="0.50" min="0.1" max="1.5" step="0.05"></div>
+          <div class="field"><label>B 初速度 v₂ (m/s)</label><input type="number" id="v2" value="0" min="0" max="1.5" step="0.05"></div>
+        </div>
+      </div>
+      <div class="btns">
+        <button class="btn primary" id="btnStart">▶ 开始演示</button>
+        <button class="btn green" id="btnRecord">📋 记录到数据表</button>
+        <button class="btn ghost" id="btnReset">↺ 复位</button>
+      </div>
+      <div class="note" id="modeNote">
+        <b>弹性碰撞：</b>两滑块端面装弹性碰撞架，碰后反弹/分离，动能损失很小；可用动量与动能守恒求碰后速度。
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 数据表 ============ -->
+  <div class="card table-card">
+    <h2>实验数据记录</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>次数</th><th>m₁(g)</th><th>m₂(g)</th>
+          <th>v₁(m/s)</th><th>v₂(m/s)</th><th>v₁′(m/s)</th><th>v₂′(m/s)</th>
+          <th>p前<br>(kg·m/s)</th><th>p后<br>(kg·m/s)</th><th>相对误差</th><th>结论</th>
+        </tr>
+      </thead>
+      <tbody id="recBody">
+        <tr><td colspan="11" style="color:#5b6b7d">点击「记录到数据表」保存当前这一组碰撞结果</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var PX = 460;            // 像素 / 米
+  var RAIL_L = 93, RAIL_R = 907;   // 滑块可活动范围（中心）
+  var W = 86;              // 滑块宽(px)
+  var G1 = 250, G2 = 720;
+
+  var $ = function(id){ return document.getElementById(id); };
+  var state = {
+    running:false, done:false, collided:false, released:false,
+    t:0, last:0, raf:null,
+    a:{x:130, v:0}, b:{x:790, v:0},
+    afterA:0, afterB:0,
+    gate:{g1:null, g2:null}   // 各门记录到的速度
+  };
+  var records = [];
+
+  function num(id){ return parseFloat($(id).value)||0; }
+  function mode(){ return $("mode").value; }
+
+  function params(){
+    var recoil = $("mode").value==="recoil";
+    return {
+      m1: num("m1")/1000, m2: num("m2")/1000,
+      m1g: num("m1"), m2g: num("m2"),
+      dx: num("deltaX"),
+      v1: recoil ? 0 : num("v1"), v2: recoil ? 0 : num("v2"),
+      rv: num("recoilV")
+    };
+  }
+
+  /* 碰撞后速度 */
+  function afterVelocities(p){
+    var m1=p.m1, m2=p.m2, v1=p.v1, v2=p.v2, M=m1+m2;
+    if(mode()==="elastic"){
+      return {
+        a: ((m1-m2)*v1 + 2*m2*v2)/M,
+        b: (2*m1*v1 + (m2-m1)*v2)/M
+      };
+    }
+    if(mode()==="plastic"){
+      var u=(m1*v1+m2*v2)/M;
+      return {a:u, b:u};
+    }
+    // recoil：初始静止，弹簧弹开；B 分离速度 rv，A 反向，动量守恒 m1·u1 = m2·u2
+    return { a: -(m2/m1)*p.rv, b: p.rv };
+  }
+
+  function layoutByMode(){
+    var m = mode();
+    var p = params();
+    $("pinA").classList.toggle("hide", m!=="plastic");
+    $("clayB").classList.toggle("hide", m!=="plastic");
+    $("elasticA").classList.toggle("hide", m!=="elastic");
+    $("elasticB").classList.toggle("hide", m!=="elastic");
+    $("recoilSpring").classList.toggle("hide", m!=="recoil" || state.released);
+    $("tieStrings").classList.toggle("hide", m!=="recoil" || state.released);
+    $("vBox").classList.toggle("hide", m==="recoil");
+    $("recoilVBox").classList.toggle("hide", m!=="recoil");
+
+    var note = $("modeNote");
+    if(m==="elastic") note.innerHTML="<b>弹性碰撞：</b>端面装弹性碰撞架，碰后分离，动能损失很小；满足动量守恒与动能守恒。";
+    else if(m==="plastic") note.innerHTML="<b>完全非弹性碰撞：</b>A 端撞针插入 B 端橡皮泥，碰后两滑块连成一体、共速，动能损失最大。";
+    else note.innerHTML="<b>反冲（弹性弹片弹开）：</b>两滑块初始静止，由上方斜线拉住并压住弹性弹片；剪断细线后弹片将两滑块向相反方向弹开，内力作用、总动量为 0。";
+
+    var mt = {elastic:"弹性碰撞", plastic:"完全非弹性碰撞", recoil:"弹簧片弹开（反冲）"};
+    $("modeText").textContent = mt[m];
+
+    // 初始位置
+    state.gate = {g1:null, g2:null};
+    $("dt1").textContent="Δt₁ = —"; $("dt2").textContent="Δt₂ = —";
+    $("lamp1").setAttribute("fill","#c9d6e2"); $("lamp2").setAttribute("fill","#c9d6e2");
+    if(m==="recoil"){
+      state.a.x = 455; state.b.x = 545;
+      state.a.v = 0; state.b.v = 0;
+    }else{
+      state.a.x = 130; state.b.x = 610;
+      state.a.v = p.v1; state.b.v = p.v2;
+    }
+    state.afterA=0; state.afterB=0;
+    state.running=false; state.done=false; state.collided=false; state.released=false;
+    $("flash").classList.add("hide");
+    setStatus("未开始");
+    updateMomentum(null);
+    render();
+  }
+
+  function setStatus(t){ $("statusText").textContent=t; }
+
+  function momentumBefore(p){ return p.m1*p.v1 + p.m2*p.v2; }
+  function momentumAfter(p, ua, ub){ return p.m1*ua + p.m2*ub; }
+
+  function updateMomentum(p, ua, ub){
+    if(!p){ $("pBefore").textContent="—"; $("pAfter").textContent="—"; $("relErr").textContent="—"; return; }
+    var pb=momentumBefore(p);
+    if(ua===undefined){ $("pBefore").textContent=pb.toFixed(3); $("pAfter").textContent="—"; $("relErr").textContent="—"; return; }
+    var pa=momentumAfter(p,ua,ub);
+    var rel = Math.abs(pb)>1e-6 ? Math.abs(pa-pb)/Math.abs(pb)*100 : Math.abs(pa)*100;
+    $("pBefore").textContent=pb.toFixed(3);
+    $("pAfter").textContent=pa.toFixed(3);
+    $("relErr").textContent=rel.toFixed(2)+" %";
+  }
+
+  function arrow(id, lineId, headId, v, cx){
+    var g=$(id);
+    if(Math.abs(v)<0.02){ g.classList.add("hide"); return; }
+    g.classList.remove("hide");
+    var len = Math.min(Math.abs(v)*120, 110);
+    var dir = v>0?1:-1;
+    var line=$(lineId), head=$(headId);
+    line.setAttribute("x1",cx); line.setAttribute("x2",cx+dir*len);
+    line.setAttribute("y1",172); line.setAttribute("y2",172);
+    head.setAttribute("points", (cx+dir*len)+",168 "+(cx+dir*len+dir*10)+",172 "+(cx+dir*len)+",176");
+  }
+
+  function render(){
+    $("blockA").setAttribute("transform","translate("+state.a.x+",0)");
+    $("blockB").setAttribute("transform","translate("+state.b.x+",0)");
+    arrow("arrowA","arrowALine","arrowAHead", state.a.v, state.a.x);
+    arrow("arrowB","arrowBLine","arrowBHead", state.b.v, state.b.x);
+    // 反冲阶段：剪断前用斜线拉住两滑块，剪断后隐藏斜线与弹片
+    if(mode()==="recoil"){
+      var lx = state.a.x + 43, rx = state.b.x - 43;
+      $("leafL").setAttribute("x", lx);
+      $("leafR").setAttribute("x", rx - 5);
+      $("tieStrings").classList.toggle("hide", state.released);
+      $("recoilSpring").classList.toggle("hide", state.released);
+      if(!state.released){
+        $("tieLine").setAttribute("x1", state.a.x);
+        $("tieLine").setAttribute("x2", state.b.x);
+        $("tieLine").setAttribute("y1", 165);
+        $("tieLine").setAttribute("y2", 165);
+      }
+    }
+  }
+
+  function gatePassed(gateId, x, v, dtId, lampId){
+    if(state.gate[gateId]!==null) return;
+    var p=params();
+    if(Math.abs(v)>0.02){
+      state.gate[gateId]=v;
+      var dt = p.dx/100 / Math.abs(v);   // Δx(m) / v
+      $(dtId).textContent = "Δt = " + dt.toFixed(3) + " s";
+      $(lampId).setAttribute("fill","#c0504d");
+    }
+  }
+
+  function tick(ts){
+    if(!state.running) return;
+    if(!state.last) state.last=ts;
+    var dt=Math.min((ts-state.last)/1000, 0.05);
+    state.last=ts;
+    var p=params();
+
+    if(!state.collided){
+      state.a.x += state.a.v*PX*dt;
+      state.b.x += state.b.v*PX*dt;
+
+      // 光电门记录（碰撞前）
+      if(state.a.x>=G1) gatePassed("g1", state.a.x, state.a.v, "dt1","lamp1");
+      if(state.b.x<=G2) gatePassed("g2", state.b.x, state.b.v, "dt2","lamp2");
+
+      // 碰撞检测
+      var touching = (state.a.x+W/2) >= (state.b.x-W/2);
+      var approaching = state.a.v > state.b.v;
+      if(touching && approaching){
+        var af=afterVelocities(p);
+        state.afterA=af.a; state.afterB=af.b;
+        state.a.v=af.a; state.b.v=af.b;
+        state.collided=true;
+        var fx=(state.a.x+state.b.x)/2;
+        var fl=$("flash"); fl.setAttribute("cx",fx); fl.setAttribute("cy",219);
+        fl.classList.remove("hide");
+        setTimeout(function(){ fl.classList.add("hide"); }, 500);
+        setStatus("已碰撞");
+        updateMomentum(p, af.a, af.b);
+      }
+    }else{
+      state.a.x += state.a.v*PX*dt;
+      state.b.x += state.b.v*PX*dt;
+      // 碰撞后过另一道门
+      if(state.a.x<=G1) gatePassed("g1", state.a.x, state.a.v, "dt1","lamp1");
+      if(state.b.x>=G2) gatePassed("g2", state.b.x, state.b.v, "dt2","lamp2");
+    }
+
+    // 边界停止
+    if(state.a.x<RAIL_L){ state.a.x=RAIL_L; state.a.v=0; }
+    if(state.a.x>RAIL_R){ state.a.x=RAIL_R; state.a.v=0; }
+    if(state.b.x<RAIL_L){ state.b.x=RAIL_L; state.b.v=0; }
+    if(state.b.x>RAIL_R){ state.b.x=RAIL_R; state.b.v=0; }
+
+    render();
+
+    var stopped = (Math.abs(state.a.v)<0.02 && Math.abs(state.b.v)<0.02) ||
+                  (state.a.x<=RAIL_L+1 || state.a.x>=RAIL_R-1) && (state.b.x<=RAIL_L+1 || state.b.x>=RAIL_R-1);
+    if(state.collided && (Math.abs(state.a.v)<0.02 && Math.abs(state.b.v)<0.02)){
+      state.running=false; state.done=true; setStatus("演示结束");
+    }
+    if(state.running) state.raf=requestAnimationFrame(tick);
+  }
+
+  function start(){
+    if(state.running) return;
+    var p=params();
+    layoutByMode();
+    if(mode()==="recoil"){
+      var af=afterVelocities(p);
+      state.afterA=af.a; state.afterB=af.b;
+      state.a.v=af.a; state.b.v=af.b;
+      state.collided=true; state.released=true;
+      setStatus("细线剪断，弹片向两侧弹开…");
+      updateMomentum(p, af.a, af.b);
+    }else{
+      setStatus("运动中…");
+      updateMomentum(p);
+    }
+    state.running=true; state.last=0;
+    state.raf=requestAnimationFrame(tick);
+  }
+
+  function record(){
+    var p=params();
+    if(!state.collided && mode()!=="recoil"){ alert("请先完成一次碰撞演示，再记录数据。"); return; }
+    var ua, ub;
+    if(mode()==="recoil"){ var af=afterVelocities(p); ua=af.a; ub=af.b; }
+    else { ua=state.afterA; ub=state.afterB; }
+    var pb=momentumBefore(p), pa=momentumAfter(p,ua,ub);
+    var rel = Math.abs(pb)>1e-6 ? Math.abs(pa-pb)/Math.abs(pb)*100 : Math.abs(pa)*100;
+    var ok = rel <= 5;
+    records.push({
+      n:records.length+1, m1:p.m1g, m2:p.m2g, v1:p.v1, v2:p.v2,
+      ua:ua, ub:ub, pb:pb, pa:pa, rel:rel, ok:ok, mode:mode()
+    });
+    renderTable();
+  }
+
+  function renderTable(){
+    var tb=$("recBody");
+    if(!records.length){
+      tb.innerHTML='<tr><td colspan="11" style="color:#5b6b7d">点击「记录到数据表」保存当前这一组碰撞结果</td></tr>';
+      return;
+    }
+    var mt={elastic:"弹性",plastic:"非弹性",recoil:"反冲"};
+    tb.innerHTML=records.map(function(r){
+      return "<tr><td>"+r.n+"</td><td>"+r.m1+"</td><td>"+r.m2+"</td>"+
+        "<td>"+r.v1.toFixed(2)+"</td><td>"+r.v2.toFixed(2)+"</td>"+
+        "<td>"+r.ua.toFixed(3)+"</td><td>"+r.ub.toFixed(3)+"</td>"+
+        "<td>"+r.pb.toFixed(3)+"</td><td>"+r.pa.toFixed(3)+"</td>"+
+        "<td>"+r.rel.toFixed(2)+"%</td>"+
+        '<td class="'+(r.ok?"good":"")+'">'+(r.ok?"误差允许内守恒":"偏差偏大")+"</td></tr>";
+    }).join("");
+  }
+
+  // 事件绑定
+  $("btnStart").addEventListener("click", start);
+  $("btnReset").addEventListener("click", function(){
+    if(state.raf) cancelAnimationFrame(state.raf);
+    layoutByMode();
+  });
+  $("btnRecord").addEventListener("click", record);
+  $("mode").addEventListener("change", function(){
+    if(state.raf) cancelAnimationFrame(state.raf);
+    layoutByMode();
+  });
+  ["m1","m2","deltaX","v1","v2","recoilV"].forEach(function(id){
+    $(id).addEventListener("input", function(){
+      if(state.raf) cancelAnimationFrame(state.raf);
+      layoutByMode();
+    });
+  });
+
+  layoutByMode();
+})();
+</script>
+</body>
+</html>
