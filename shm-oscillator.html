@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>简谐运动动画 · 弹簧振子与单摆 x-t 图像 | EDU-546607</title>
+<style>
+:root{
+  --ink:#1f2d3d;--ink2:#5b6b7d;--line:#d8e2ec;--bg:#eef3f8;--card:#fff;
+  --blue:#2f6fb0;--orange:#e08a3c;--green:#2f8f5b;--purple:#7a5fc0;
+  --shadow:0 6px 22px rgba(30,60,90,.12);--radius:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Microsoft YaHei","PingFang SC","Noto Sans SC",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.65;padding:18px}
+.wrap{max-width:1240px;margin:0 auto}
+header{margin-bottom:14px}
+header h1{font-size:24px;font-weight:800;letter-spacing:-.01em}
+header p{color:var(--ink2);font-size:13px;margin-top:5px;max-width:860px}
+.formula-strip{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.formula-chip{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:13px;box-shadow:var(--shadow)}
+.formula-chip b{color:var(--blue)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;align-items:start}
+.main-col{display:grid;gap:16px;min-width:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+.card h2{font-size:15px;margin-bottom:10px}
+svg{width:100%;height:auto;display:block}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.tab{padding:9px 13px;border:1px solid var(--line);background:#f4f7fb;border-radius:10px;color:var(--ink2);font-size:13px;font-weight:700;cursor:pointer}
+.tab.active{background:var(--blue);border-color:var(--blue);color:#fff}
+.controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.field label{display:block;font-size:12.5px;color:var(--ink2);margin-bottom:3px}
+.field output{float:right;font-family:Georgia,serif;color:var(--orange);font-weight:700}
+.field input{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:8px;font-size:14px;background:#fff;color:var(--ink)}
+.stage-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.stage-head h2{margin-bottom:0}
+.stage-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.toolbar-note{font-size:12px;color:var(--ink2);white-space:nowrap}
+.btn{padding:10px 13px;border:none;border-radius:9px;font-size:14px;font-weight:700;cursor:pointer}
+.btn.primary{background:var(--blue);color:#fff}
+.btn.ghost{background:#e7eef5;color:var(--ink)}
+.note{font-size:12px;color:var(--ink2);background:#f6f9fc;border-radius:10px;padding:10px 12px;margin-top:10px}
+.live{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.live div{background:#f7f9fc;border:1px solid #edf2f8;border-radius:10px;padding:9px 10px}
+.live span{display:block;font-size:11px;color:#93a1b1}
+.live b{font-family:Georgia,serif;font-size:14px;color:#2a4057}
+.live .hot{background:#fff8f3;border-color:#f0d3c4}
+.live .hot b{color:#a83918}
+.principle{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:16px}
+.principle .card{padding:15px}
+.principle h3{font-size:14px;margin-bottom:7px}
+.principle p{font-size:12.5px;color:var(--ink2)}
+.principle .eq{margin-top:8px;padding:8px 9px;border-radius:9px;background:#fbf8f3;border:1px solid #f0dfd2;text-align:center;font-family:Georgia,serif;color:#263b50;font-size:13px}
+.hidden{display:none!important}
+@media(max-width:1020px){.grid{grid-template-columns:1fr}.principle{grid-template-columns:1fr 1fr}}
+@media(max-width:640px){.controls,.principle{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>简谐运动 · 弹簧振子与单摆同步 x-t 图像</h1>
+    <p>切换水平弹簧振子、竖直弹簧振子或单摆，左侧观察物体在平衡位置附近的往复运动，右侧同步画出位移随时间变化的 x-t 振动图像。</p>
+    <div class="formula-strip">
+      <div class="formula-chip">一般表达式：<b>x = A cos(ωt + φ)</b></div>
+      <div class="formula-chip">弹簧振子：<b>T = 2π√(m/k)</b></div>
+      <div class="formula-chip">单摆（小角度）：<b>T = 2π√(L/g)</b></div>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div class="main-col">
+      <section class="card">
+        <div class="stage-head">
+          <h2>运动装置</h2>
+        </div>
+        <div class="tabs" id="modeTabs" role="tablist">
+          <button class="tab active" data-mode="spring-h">水平弹簧振子</button>
+          <button class="tab" data-mode="spring-v">竖直弹簧振子</button>
+          <button class="tab" data-mode="pendulum">单摆</button>
+        </div>
+        <svg id="stage" viewBox="0 0 1000 360" role="img" aria-label="简谐运动装置动画">
+          <rect x="0" y="0" width="1000" height="360" fill="#f8fbfe"/>
+          <g id="stageStatic"></g>
+          <g id="stageMoving"></g>
+          <text x="24" y="34" font-size="13" fill="#5b6b7d" id="stageCaption">平衡位置用虚线标出；振子从右侧最大位移处开始运动。</text>
+        </svg>
+      </section>
+
+      <section class="card">
+        <div class="stage-head">
+          <h2>同步振动图像 · x-t</h2>
+          <div class="stage-toolbar">
+            <button class="btn primary" id="btnPlay">暂停</button>
+            <button class="btn ghost" id="btnReset">重播</button>
+            <span class="toolbar-note" id="playState">播放中</span>
+          </div>
+        </div>
+        <svg id="chart" viewBox="0 0 1000 300" role="img" aria-label="位移随时间变化的 x-t 图像">
+          <rect x="0" y="0" width="1000" height="300" fill="#f8fbfe"/>
+          <g id="chartGrid"></g>
+          <g id="chartAxes" stroke="#6d8295" stroke-width="1.6" fill="none">
+            <line x1="70" y1="30" x2="70" y2="250"/>
+            <line x1="70" y1="140" x2="950" y2="140"/>
+            <polygon points="70,24 66,34 74,34" fill="#6d8295"/>
+            <polygon points="956,140 946,136 946,144" fill="#6d8295"/>
+          </g>
+          <text x="56" y="156" font-size="12" fill="#5b6b7d">O</text>
+          <text x="918" y="132" font-size="12" fill="#5b6b7d">t/s</text>
+          <text x="82" y="26" font-size="12" fill="#5b6b7d" id="chartYLabel">x/m</text>
+          <path id="chartPath" fill="none" stroke="#2f6fb0" stroke-width="3" opacity=".95"/>
+          <g id="chartMarker"></g>
+        </svg>
+      </section>
+
+      <section class="card">
+        <h2>参数调节</h2>
+        <div class="controls">
+          <div class="field" id="fieldA">
+            <label>振幅 A <output id="AOut">0.18 m</output></label>
+            <input id="A" type="range" min="0.08" max="0.30" step="0.01" value="0.18">
+          </div>
+          <div class="field hidden" id="fieldAngle">
+            <label>最大摆角 θ₀ <output id="angleOut">12°</output></label>
+            <input id="angle" type="range" min="4" max="20" step="1" value="12">
+          </div>
+          <div class="field" id="fieldM">
+            <label>振子质量 m <output id="mOut">0.50 kg</output></label>
+            <input id="m" type="range" min="0.20" max="1.20" step="0.05" value="0.50">
+          </div>
+          <div class="field" id="fieldK">
+            <label>劲度系数 k <output id="kOut">20.0 N/m</output></label>
+            <input id="k" type="range" min="8" max="40" step="1" value="20">
+          </div>
+          <div class="field hidden" id="fieldL">
+            <label>摆长 L <output id="LOut">1.00 m</output></label>
+            <input id="L" type="range" min="0.50" max="1.60" step="0.05" value="1.00">
+          </div>
+          <div class="field">
+            <label>播放速度 <output id="speedOut">1.00×</output></label>
+            <input id="speed" type="range" min="0.25" max="2" step="0.05" value="1">
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <aside class="card" style="display:grid;gap:12px">
+      <div>
+        <div class="formula-chip" style="box-shadow:none">当前模型</div>
+        <h3 id="modeName" style="margin-top:8px;font-size:18px">水平弹簧振子</h3>
+        <div class="eq" id="formulaEq" style="margin-top:10px">x = A cos(√(k/m) t)</div>
+      </div>
+      <div class="live">
+        <div><span>当前时刻 t</span><b id="liveT">0.00 s</b></div>
+        <div class="hot"><span>当前位移 x</span><b id="liveX">0.18 m</b></div>
+        <div><span>周期 T</span><b id="liveTperiod">0.99 s</b></div>
+        <div><span>频率 f</span><b id="liveF">1.01 Hz</b></div>
+        <div><span>角频率 ω</span><b id="liveW">6.28 rad/s</b></div>
+        <div><span>当前速度 v</span><b id="liveV">0.00 m/s</b></div>
+      </div>
+      <div class="note" id="modeNote">水平弹簧振子以平衡位置为原点，回复力由弹簧弹力提供。</div>
+    </aside>
+  </div>
+
+  <section class="principle">
+    <div class="card">
+      <h3>1. 什么是简谐运动</h3>
+      <p>物体在平衡位置附近往复运动，回复力大小与位移成正比、方向相反，即 F = -kx；位移随时间按余弦或正弦规律变化。</p>
+      <div class="eq">F = -kx</div>
+    </div>
+    <div class="card">
+      <h3>2. 弹簧振子周期</h3>
+      <p>水平或竖直弹簧振子的周期由质量和劲度系数决定，振幅不影响周期；质量越大、k 越小，周期越长。</p>
+      <div class="eq">T = 2π√(m/k)</div>
+    </div>
+    <div class="card">
+      <h3>3. 单摆周期</h3>
+      <p>小角度摆动时可近似为简谐运动，周期由摆长和重力加速度决定，与摆球质量、振幅（小角度内）无关。</p>
+      <div class="eq">T = 2π√(L/g)</div>
+    </div>
+    <div class="card">
+      <h3>4. 读图要点</h3>
+      <p>x-t 图像横轴是时间 t，纵轴是相对平衡位置的位移 x；峰值对应最大位移，零位移对应平衡位置，曲线重复一次对应一个周期。</p>
+      <div class="eq">一周期 = 一次完整往复</div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id);};
+var G=9.8;
+var state={mode:"spring-h",running:true,t:0,last:0,speed:1,raf:null};
+var P={A:0.18,m:0.50,k:20,L:1.00,angle:12};
+
+function num(id){return parseFloat($(id).value)||0;}
+function isSpring(){return state.mode!=="pendulum";}
+function omega(){
+  if(isSpring()) return Math.sqrt(P.k/P.m);
+  return Math.sqrt(G/P.L);
+}
+function period(){return 2*Math.PI/omega();}
+function frequency(){return 1/period();}
+function amplitudeRad(){return P.angle*Math.PI/180;}
+
+function motion(t){
+  var w=omega();
+  if(isSpring()){
+    var x=P.A*Math.cos(w*t);
+    var v=-P.A*w*Math.sin(w*t);
+    return {x:x,v:v,theta:0};
+  }
+  var th=amplitudeRad()*Math.cos(w*t);
+  var x=P.L*Math.sin(th);
+  var v=P.L*Math.cos(th)*(-amplitudeRad()*w*Math.sin(w*t));
+  return {x:x,v:v,theta:th};
+}
+
+function springH(x1,y,x2,coils){
+  coils=coils||11;
+  var d="M"+x1+" "+y, step=(x2-x1)/coils, amp=12;
+  for(var i=1;i<coils;i++){
+    d+=" L"+(x1+step*i).toFixed(1)+" "+(y+(i%2?-amp:amp)).toFixed(1);
+  }
+  d+=" L"+x2+" "+y;
+  return d;
+}
+function springV(x,y1,y2,coils){
+  coils=coils||11;
+  var d="M"+x+" "+y1, step=(y2-y1)/coils, amp=12;
+  for(var i=1;i<coils;i++){
+    d+=" L"+(x+(i%2?-amp:amp)).toFixed(1)+" "+(y1+step*i).toFixed(1);
+  }
+  d+=" L"+x+" "+y2;
+  return d;
+}
+
+function renderStatic(){
+  var g=$("stageStatic"), html="";
+  if(state.mode==="spring-h"){
+    html+='<rect x="104" y="126" width="18" height="108" fill="#7d93a6"/>';
+    html+='<line x1="122" y1="212" x2="820" y2="212" stroke="#7d93a6" stroke-width="6" stroke-linecap="round"/>';
+    html+='<line x1="500" y1="112" x2="500" y2="226" stroke="#93a1b1" stroke-width="1.4" stroke-dasharray="6 6"/>';
+    html+='<text x="508" y="110" font-size="12" fill="#5b6b7d">O 平衡位置</text>';
+  }else if(state.mode==="spring-v"){
+    html+='<rect x="390" y="58" width="220" height="18" rx="4" fill="#7d93a6"/>';
+    html+='<line x1="500" y1="76" x2="500" y2="270" stroke="#93a1b1" stroke-width="1.4" stroke-dasharray="6 6"/>';
+    html+='<text x="510" y="226" font-size="12" fill="#5b6b7d">O 平衡位置</text>';
+  }else{
+    html+='<line x1="500" y1="80" x2="500" y2="270" stroke="#93a1b1" stroke-width="1.4" stroke-dasharray="6 6"/>';
+    html+='<text x="510" y="260" font-size="12" fill="#5b6b7d">O 竖直平衡位置</text>';
+    html+='<circle cx="500" cy="80" r="8" fill="#6d8295"/>';
+  }
+  g.innerHTML=html;
+}
+
+function renderStage(){
+  var m=motion(state.t), g=$("stageMoving"), html="";
+  var scale=350, cx=500, cy=180;
+  if(state.mode==="spring-h"){
+    var bx=cx+m.x*scale, bw=72, bh=54;
+    var left=bx-bw/2;
+    html+='<path d="'+springH(122,cy,left)+'" fill="none" stroke="#6d8295" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>';
+    html+='<rect x="'+(bx-bw/2)+'" y="'+(cy-bh/2)+'" width="'+bw+'" height="'+bh+'" rx="8" fill="#2f6fb0" stroke="#1d4d7d" stroke-width="2"/>';
+    html+='<text x="'+bx+'" y="'+(cy+5)+'" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">m</text>';
+  }else if(state.mode==="spring-v"){
+    var by=210+m.x*scale, bw=76, bh=54, top=by-bh/2;
+    html+='<path d="'+springV(cx,76,top)+'" fill="none" stroke="#6d8295" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>';
+    html+='<rect x="'+(cx-bw/2)+'" y="'+top+'" width="'+bw+'" height="'+bh+'" rx="8" fill="#2f8f5b" stroke="#1f6b45" stroke-width="2"/>';
+    html+='<text x="'+cx+'" y="'+(by+5)+'" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">m</text>';
+  }else{
+    var th=m.theta, Lpx=170;
+    var bx=500+Lpx*Math.sin(th), by=80+Lpx*Math.cos(th);
+    html+='<line x1="500" y1="80" x2="'+bx.toFixed(1)+'" y2="'+by.toFixed(1)+'" stroke="#6d8295" stroke-width="3" stroke-linecap="round"/>';
+    html+='<circle cx="'+bx.toFixed(1)+'" cy="'+by.toFixed(1)+'" r="20" fill="#e08a3c" stroke="#9f5a20" stroke-width="2"/>';
+    html+='<text x="'+bx.toFixed(1)+'" y="'+(by+5)+'" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">m</text>';
+    html+='<path d="M500 120 A40 40 0 0 1 '+(500+40*Math.sin(th)).toFixed(1)+' '+(80+40*Math.cos(th)).toFixed(1)+'" fill="none" stroke="#93a1b1" stroke-width="1.2" stroke-dasharray="4 4"/>';
+  }
+  g.innerHTML=html;
+}
+
+function chartGeometry(){
+  var T=period(), Tmax=4*T;
+  var xmax=isSpring()?P.A*1.25:P.L*Math.sin(amplitudeRad())*1.25;
+  return {left:70,right:950,top:40,bottom:230,zero:140,Tmax:Tmax,xmax:xmax};
+}
+function chartX(t,g){return g.left+Math.min(t,g.Tmax)/g.Tmax*(g.right-g.left);}
+function chartY(q,g){return g.zero-q/g.xmax*(g.zero-g.top);}
+
+function renderChart(){
+  var g=chartGeometry(), d="";
+  var samples=Math.max(20,Math.ceil(Math.min(state.t,g.Tmax)/0.02));
+  for(var i=0;i<=samples;i++){
+    var tau=Math.min(state.t,g.Tmax)*i/samples;
+    var q=motion(tau).x;
+    var px=chartX(tau,g).toFixed(1), py=chartY(q,g).toFixed(1);
+    d+=(i?"L":"M")+px+" "+py;
+  }
+  $("chartPath").setAttribute("d",d);
+
+  var m=motion(state.t), cx=chartX(state.t,g), cy=chartY(m.x,g);
+  var html='<line x1="'+cx+'" y1="'+g.zero+'" x2="'+cx+'" y2="'+cy+'" stroke="#e08a3c" stroke-width="1.4" stroke-dasharray="5 4"/>';
+  html+='<line x1="'+g.left+'" y1="'+cy+'" x2="'+cx+'" y2="'+cy+'" stroke="#e08a3c" stroke-width="1.4" stroke-dasharray="5 4"/>';
+  html+='<circle cx="'+cx+'" cy="'+cy+'" r="8" fill="#e08a3c" stroke="#9f5a20" stroke-width="2"/>';
+  $("chartMarker").innerHTML=html;
+
+  var grid="";
+  for(var k=1;k<=4;k++){
+    var tx=chartX(g.Tmax*k/4,g);
+    grid+='<line x1="'+tx+'" y1="30" x2="'+tx+'" y2="240" stroke="#e2e8f1" stroke-width="1"/>';
+  }
+  grid+='<line x1="'+g.left+'" y1="'+chartY(g.xmax,g)+'" x2="'+g.right+'" y2="'+chartY(g.xmax,g)+'" stroke="#d8e2ec" stroke-width="1" stroke-dasharray="5 5"/>';
+  grid+='<line x1="'+g.left+'" y1="'+chartY(-g.xmax,g)+'" x2="'+g.right+'" y2="'+chartY(-g.xmax,g)+'" stroke="#d8e2ec" stroke-width="1" stroke-dasharray="5 5"/>';
+  $("chartGrid").innerHTML=grid;
+  $("chartYLabel").textContent=isSpring()?"x/m":"水平位移 x/m";
+}
+
+function renderControls(){
+  var spring=isSpring();
+  $("fieldA").classList.toggle("hidden",!spring);
+  $("fieldAngle").classList.toggle("hidden",spring);
+  $("fieldM").classList.toggle("hidden",!spring);
+  $("fieldK").classList.toggle("hidden",!spring);
+  $("fieldL").classList.toggle("hidden",spring);
+
+  $("AOut").textContent=P.A.toFixed(2)+" m";
+  $("angleOut").textContent=P.angle+"°";
+  $("mOut").textContent=P.m.toFixed(2)+" kg";
+  $("kOut").textContent=P.k.toFixed(1)+" N/m";
+  $("LOut").textContent=P.L.toFixed(2)+" m";
+  $("speedOut").textContent=state.speed.toFixed(2)+"×";
+
+  var w=omega(), T=period(), f=frequency(), m=motion(state.t);
+  $("liveT").textContent=state.t.toFixed(2)+" s";
+  $("liveX").textContent=m.x.toFixed(3)+" m";
+  $("liveTperiod").textContent=T.toFixed(2)+" s";
+  $("liveF").textContent=f.toFixed(2)+" Hz";
+  $("liveW").textContent=w.toFixed(2)+" rad/s";
+  $("liveV").textContent=m.v.toFixed(2)+" m/s";
+
+  var names={ "spring-h":"水平弹簧振子","spring-v":"竖直弹簧振子","pendulum":"单摆" };
+  $("modeName").textContent=names[state.mode];
+  if(spring){
+    $("formulaEq").textContent="x = A cos(√(k/m) t)";
+    $("modeNote").textContent="弹簧振子以平衡位置为原点，回复力由弹簧弹力提供；改变质量或 k 会改变周期。";
+  }else{
+    $("formulaEq").textContent="θ = θ₀ cos(√(L/g) t)，x = L sinθ";
+    $("modeNote").textContent="小角度摆动时，单摆可近似为简谐运动；摆长越长，周期越大。";
+  }
+  $("playState").textContent=state.running?"播放中":"已暂停";
+}
+
+function render(){
+  renderStatic();
+  renderStage();
+  renderChart();
+  renderControls();
+}
+
+function tick(ts){
+  if(!state.running) return;
+  if(!state.last) state.last=ts;
+  var dt=Math.min((ts-state.last)/1000,0.05);
+  state.last=ts;
+  state.t+=dt*state.speed;
+  render();
+  if(state.running) state.raf=requestAnimationFrame(tick);
+}
+
+function reset(){
+  state.t=0; state.last=0;
+  render();
+}
+function start(){
+  state.running=true; state.last=0;
+  if(state.raf) cancelAnimationFrame(state.raf);
+  state.raf=requestAnimationFrame(tick);
+}
+function pause(){
+  state.running=false;
+  if(state.raf) cancelAnimationFrame(state.raf);
+  render();
+}
+
+document.querySelectorAll("#modeTabs .tab").forEach(function(btn){
+  btn.addEventListener("click",function(){
+    document.querySelectorAll("#modeTabs .tab").forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+    state.mode=btn.dataset.mode;
+    reset();
+    if(state.running) start();
+  });
+});
+$("A").addEventListener("input",function(){P.A=num("A");reset();if(state.running)start();});
+$("angle").addEventListener("input",function(){P.angle=num("angle");reset();if(state.running)start();});
+$("m").addEventListener("input",function(){P.m=num("m");reset();if(state.running)start();});
+$("k").addEventListener("input",function(){P.k=num("k");reset();if(state.running)start();});
+$("L").addEventListener("input",function(){P.L=num("L");reset();if(state.running)start();});
+$("speed").addEventListener("input",function(){state.speed=num("speed");render();});
+$("btnPlay").addEventListener("click",function(){
+  if(state.running){pause();}else{start();}
+  $("btnPlay").textContent=state.running?"暂停":"播放";
+});
+$("btnReset").addEventListener("click",function(){reset();start();$("btnPlay").textContent="暂停";});
+
+render();
+state.raf=requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
