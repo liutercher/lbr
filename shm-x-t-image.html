@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>简谐运动 x-t 图像 · A、ω、φ 参数动画</title>
+<style>
+:root{
+  --ink:#1f2d3d;--ink2:#5b6b7d;--line:#d8e2ec;--bg:#eef3f8;--card:#fff;
+  --blue:#2f6fb0;--orange:#e08a3c;--green:#2f8f5b;--purple:#7a5fc0;--red:#c85a4a;
+  --shadow:0 6px 22px rgba(30,60,90,.12);--radius:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Microsoft YaHei","PingFang SC","Noto Sans SC",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.65;padding:18px}
+.wrap{max-width:1240px;margin:0 auto}
+header{margin-bottom:14px}
+header h1{font-size:24px;font-weight:800;letter-spacing:-.01em}
+header p{color:var(--ink2);font-size:13px;margin-top:5px;max-width:900px}
+.formula-strip{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.formula-chip{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:13px;box-shadow:var(--shadow)}
+.formula-chip b{color:var(--blue)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;align-items:start}
+.main-col{display:grid;gap:16px;min-width:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+.card h2{font-size:15px;margin-bottom:10px}
+svg{width:100%;height:auto;display:block}
+.stage-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.stage-head h2{margin-bottom:0}
+.stage-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.toolbar-note{font-size:12px;color:var(--ink2);white-space:nowrap}
+.btn{padding:10px 13px;border:none;border-radius:9px;font-size:14px;font-weight:700;cursor:pointer}
+.btn.primary{background:var(--blue);color:#fff}
+.btn.ghost{background:#e7eef5;color:var(--ink)}
+.controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.field label{display:block;font-size:12.5px;color:var(--ink2);margin-bottom:3px}
+.field output{float:right;font-family:Georgia,serif;color:var(--orange);font-weight:700}
+.input-row{display:grid;grid-template-columns:1fr 82px;gap:8px;align-items:center}
+.field input[type="range"]{width:100%;padding:0}
+.field input[type="number"]{width:100%;padding:7px 8px;border:1px solid var(--line);border-radius:8px;font-size:13.5px;background:#fff;color:var(--ink);font-family:Georgia,serif}
+.field input:focus{outline:2px solid rgba(47,111,176,.22);border-color:var(--blue)}
+.presets{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.preset-btn{padding:8px 11px;border:1px solid var(--line);background:#f4f7fb;border-radius:10px;color:var(--ink2);font-size:12.5px;font-weight:700;cursor:pointer}
+.preset-btn.active{background:var(--blue);border-color:var(--blue);color:#fff}
+.live{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.live div{background:#f7f9fc;border:1px solid #edf2f8;border-radius:10px;padding:9px 10px}
+.live span{display:block;font-size:11px;color:#93a1b1}
+.live b{font-family:Georgia,serif;font-size:14px;color:#2a4057}
+.live .hot{background:#fff8f3;border-color:#f0d3c4}
+.live .hot b{color:#a83918}
+.note{font-size:12.5px;color:var(--ink2);background:#f6f9fc;border-radius:10px;padding:10px 12px;margin-top:10px}
+.expr-box{background:#fbf8f3;border:1px solid #f0dfd2;border-radius:12px;padding:12px;text-align:center}
+.expr-box .eq{font-family:Georgia,serif;font-size:18px;color:#263b50;margin-top:6px}
+.principle{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:16px}
+.principle .card{padding:15px}
+.principle h3{font-size:14px;margin-bottom:7px}
+.principle p{font-size:12.5px;color:var(--ink2)}
+.principle .eq{margin-top:8px;padding:8px 9px;border-radius:9px;background:#fbf8f3;border:1px solid #f0dfd2;text-align:center;font-family:Georgia,serif;color:#263b50;font-size:13px}
+@media(max-width:1020px){.grid{grid-template-columns:1fr}.principle{grid-template-columns:1fr 1fr}}
+@media(max-width:640px){.controls,.principle{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>简谐运动 · x-t 图像与参数 A、ω、φ</h1>
+    <p>调节振幅 A、角频率 ω 和初相位 φ，观察位移随时间按正弦规律变化；曲线上的切线斜率表示速度，回复力始终指向平衡位置。</p>
+    <div class="formula-strip">
+      <div class="formula-chip">动力学表达式：<b>F = -kx</b></div>
+      <div class="formula-chip">运动学表达式：<b>x = A sin(ωt + φ)</b></div>
+      <div class="formula-chip">周期与频率：<b>T = 2π/ω，f = ω/(2π)</b></div>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div class="main-col">
+      <section class="card">
+        <div class="stage-head">
+          <h2>位移—时间图像 · x-t</h2>
+          <div class="stage-toolbar">
+            <button class="btn primary" id="btnPlay">暂停</button>
+            <button class="btn ghost" id="btnReset">重播</button>
+            <span class="toolbar-note" id="playState">播放中</span>
+          </div>
+        </div>
+        <svg id="chart" viewBox="0 0 1000 360" role="img" aria-label="简谐运动位移时间图像">
+          <rect x="0" y="0" width="1000" height="360" fill="#f8fbfe"/>
+          <g id="chartGrid"></g>
+          <g id="chartAxes" stroke="#6d8295" stroke-width="1.6" fill="none">
+            <line x1="80" y1="36" x2="80" y2="300"/>
+            <line x1="80" y1="166" x2="950" y2="166"/>
+            <polygon points="80,30 76,40 84,40" fill="#6d8295"/>
+            <polygon points="956,166 946,162 946,170" fill="#6d8295"/>
+          </g>
+          <text x="66" y="182" font-size="12" fill="#5b6b7d">O</text>
+          <text x="918" y="158" font-size="12" fill="#5b6b7d">t/s</text>
+          <text x="92" y="32" font-size="12" fill="#5b6b7d">x/m</text>
+          <path id="fullPath" fill="none" stroke="#b9c9d8" stroke-width="2" opacity=".55"/>
+          <path id="drawPath" fill="none" stroke="#2f6fb0" stroke-width="3.5" opacity=".98"/>
+          <g id="symMarks"></g>
+          <g id="marker"></g>
+        </svg>
+      </section>
+
+      <section class="card">
+        <h2>振子位置、速度与回复力对照</h2>
+        <svg id="stage" viewBox="0 0 1000 220" role="img" aria-label="弹簧振子受力对照动画">
+          <rect x="0" y="0" width="1000" height="220" fill="#f8fbfe"/>
+          <g id="stageStatic"></g>
+          <g id="stageMoving"></g>
+        </svg>
+      </section>
+
+      <section class="card">
+        <h2>教师可调参数</h2>
+        <div class="controls">
+          <div class="field">
+            <label>振幅 A <output id="AOut">0.18 m</output></label>
+            <div class="input-row">
+              <input id="A" type="range" min="0.05" max="0.30" step="0.01" value="0.18">
+              <input id="ANum" type="number" min="0.05" max="0.30" step="0.01" value="0.18" aria-label="手动输入振幅 A">
+            </div>
+          </div>
+          <div class="field">
+            <label>角频率 ω <output id="wOut">2.00 rad/s</output></label>
+            <div class="input-row">
+              <input id="w" type="range" min="0.5" max="6.0" step="0.1" value="2">
+              <input id="wNum" type="number" min="0.5" max="6.0" step="0.1" value="2" aria-label="手动输入角频率 ω">
+            </div>
+          </div>
+          <div class="field">
+            <label>初相位 φ（°） <output id="phiOut">0°（0）</output></label>
+            <div class="input-row">
+              <input id="phi" type="range" min="-180" max="180" step="1" value="0">
+              <input id="phiNum" type="number" min="-180" max="180" step="1" value="0" aria-label="手动输入初相位 φ（度）">
+            </div>
+          </div>
+          <div class="field">
+            <label>播放速度 <output id="speedOut">1.00×</output></label>
+            <div class="input-row">
+              <input id="speed" type="range" min="0.25" max="2" step="0.05" value="1">
+              <input id="speedNum" type="number" min="0.25" max="2" step="0.05" value="1" aria-label="手动输入播放速度">
+            </div>
+          </div>
+        </div>
+        <p class="note" style="margin-top:12px">也可直接在右侧数字框中输入 A、ω、φ 或播放速度；φ 按角度输入，每次增减 1°，90° = π/2 rad ≈ 1.5708 rad。</p>
+        <div class="presets">
+          <span style="font-size:12.5px;color:var(--ink2)">初态预设：</span>
+          <button class="preset-btn active" data-phi="0">平衡位置：x = A sin ωt</button>
+          <button class="preset-btn" data-phi="90">正向最大位移：x = A cos ωt</button>
+          <button class="preset-btn" data-phi="-90">负向最大位移</button>
+        </div>
+      </section>
+    </div>
+
+    <aside class="card" style="display:grid;gap:12px">
+      <div class="expr-box">
+        <div class="formula-chip" style="box-shadow:none">当前表达式</div>
+        <div class="eq" id="expr">x = 0.18 sin(2.00 t)</div>
+      </div>
+      <div class="live">
+        <div><span>当前时刻 t</span><b id="liveT">0.00 s</b></div>
+        <div class="hot"><span>当前位移 x</span><b id="liveX">0.00 m</b></div>
+        <div><span>速度 v（切线斜率）</span><b id="liveV">0.36 m/s</b></div>
+        <div><span>加速度 a</span><b id="liveA">0.00 m/s²</b></div>
+        <div><span>相位 ωt+φ</span><b id="livePhase">0.00 rad</b></div>
+        <div><span>初相位 φ</span><b id="livePhi">0°（0）</b></div>
+        <div><span>周期 T</span><b id="liveTperiod">3.14 s</b></div>
+        <div><span>频率 f</span><b id="liveF">0.32 Hz</b></div>
+      </div>
+      <div class="note" id="forceNote">位移为零时，回复力为零，振子速度最大。</div>
+      <div class="note" id="speedNote">曲线切线向上表示速度为正，位移正在增大；切线向下表示速度为负。</div>
+    </aside>
+  </div>
+
+  <section class="principle">
+    <div class="card">
+      <h3>1. 表达式与物理量</h3>
+      <p>回复力大小与位移成正比、方向相反；位移随时间按正弦规律变化。A 是振幅，ω 表示振动快慢，ωt+φ 是相位，φ 是初相位。</p>
+      <div class="eq">F = -kx；x = A sin(ωt+φ)</div>
+    </div>
+    <div class="card">
+      <h3>2. 两种常见初态</h3>
+      <p>从平衡位置开始计时，φ=0，图像为 x=A sinωt；从正向最大位移处开始计时，φ=π/2，余弦图像可写成正弦形式。</p>
+      <div class="eq">x = A cosωt = A sin(ωt+π/2)</div>
+    </div>
+    <div class="card">
+      <h3>3. 从图像读取信息</h3>
+      <p>峰值读出振幅 A；相邻完整重复的间隔读出周期 T；切线斜率的大小和正负表示速度大小和方向；回复力、加速度始终指向平衡位置。</p>
+      <div class="eq">斜率 → v；F、a 指向平衡位置</div>
+    </div>
+    <div class="card">
+      <h3>4. 图像上的对称性</h3>
+      <p>相隔 nT 的两时刻位置、位移和速度相同；相隔 (n+1/2)T 的两时刻关于平衡位置对称，位移等大反向，速度也等大反向。</p>
+      <div class="eq">nT 相同；T/2 后反向</div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id);};
+var state={running:true,t:0,last:0,speed:1,raf:null};
+var P={A:0.18,w:2,phi:0};
+
+function num(id){return parseFloat($(id).value)||0;}
+function motion(t){
+  var ph=P.w*t+P.phi;
+  var x=P.A*Math.sin(ph);
+  var v=P.A*P.w*Math.cos(ph);
+  var a=-P.w*P.w*x;
+  return {ph:ph,x:x,v:v,a:a};
+}
+function period(){return 2*Math.PI/P.w;}
+function frequency(){return P.w/(2*Math.PI);}
+
+function geo(){
+  var T=period();
+  return {left:80,right:950,top:42,bottom:290,zero:166,T:T,Tmax:3*T,xmax:P.A*1.25};
+}
+function chartX(t,g){return g.left+Math.min(t,g.Tmax)/g.Tmax*(g.right-g.left);}
+function chartY(q,g){return g.zero-q/g.xmax*(g.zero-g.top);}
+
+function renderGrid(g){
+  var html="";
+  for(var k=1;k<=3;k++){
+    var tx=chartX(g.T*k/2,g);
+    html+='<line x1="'+tx+'" y1="36" x2="'+tx+'" y2="300" stroke="#e2e8f1" stroke-width="1" stroke-dasharray="5 5"/>';
+    var label=k===1?"T/2":(k===2?"T":"3T/2");
+    html+='<text x="'+tx+'" y="318" text-anchor="middle" font-size="11" fill="#5b6b7d">'+label+'</text>';
+  }
+  html+='<line x1="'+g.left+'" y1="'+chartY(g.xmax,g)+'" x2="'+g.right+'" y2="'+chartY(g.xmax,g)+'" stroke="#d8e2ec" stroke-width="1" stroke-dasharray="5 5"/>';
+  html+='<line x1="'+g.left+'" y1="'+chartY(-g.xmax,g)+'" x2="'+g.right+'" y2="'+chartY(-g.xmax,g)+'" stroke="#d8e2ec" stroke-width="1" stroke-dasharray="5 5"/>';
+  html+='<text x="'+(g.left-8)+'" y="'+(chartY(P.A,g)+4)+'" text-anchor="end" font-size="11" fill="#5b6b7d">A</text>';
+  html+='<text x="'+(g.left-8)+'" y="'+(chartY(-P.A,g)+4)+'" text-anchor="end" font-size="11" fill="#5b6b7d">-A</text>';
+  $("chartGrid").innerHTML=html;
+}
+
+function pathTo(tEnd,g){
+  var samples=Math.max(24,Math.ceil(Math.min(tEnd,g.Tmax)/0.015));
+  var d="";
+  for(var i=0;i<=samples;i++){
+    var tau=Math.min(tEnd,g.Tmax)*i/samples;
+    var q=motion(tau).x;
+    d+=(i?"L":"M")+chartX(tau,g).toFixed(1)+" "+chartY(q,g).toFixed(1);
+  }
+  return d;
+}
+
+function renderChart(){
+  var g=geo();
+  renderGrid(g);
+  $("fullPath").setAttribute("d",pathTo(g.Tmax,g));
+  $("drawPath").setAttribute("d",pathTo(state.t,g));
+
+  var refTimes=[0,g.T/2,g.T];
+  var sym="";
+  refTimes.forEach(function(tt,idx){
+    if(tt>g.Tmax) return;
+    var m=motion(tt);
+    var cx=chartX(tt,g), cy=chartY(m.x,g);
+    var color=idx===1?"#7a5fc0":(idx===2?"#2f8f5b":"#2f6fb0");
+    sym+='<circle cx="'+cx.toFixed(1)+'" cy="'+cy.toFixed(1)+'" r="6" fill="'+color+'" opacity=".82"/>';
+    var tag=idx===0?"t=0":(idx===1?"T/2":"T");
+    sym+='<text x="'+cx.toFixed(1)+'" y="'+(cy-13).toFixed(1)+'" text-anchor="middle" font-size="11" fill="'+color+'">'+tag+'</text>';
+  });
+  $("symMarks").innerHTML=sym;
+
+  var m=motion(state.t);
+  var cx=chartX(state.t,g), cy=chartY(m.x,g);
+  var slopePix=m.v*(-(g.zero-g.top)/g.xmax)/((g.right-g.left)/g.Tmax);
+  var dx=70, dy=slopePix*dx;
+  var html='<line x1="'+cx+'" y1="'+g.zero+'" x2="'+cx+'" y2="'+cy+'" stroke="#e08a3c" stroke-width="1.4" stroke-dasharray="5 4"/>';
+  html+='<line x1="'+g.left+'" y1="'+cy+'" x2="'+cx+'" y2="'+cy+'" stroke="#e08a3c" stroke-width="1.4" stroke-dasharray="5 4"/>';
+  html+='<line x1="'+(cx-dx)+'" y1="'+(cy-dy)+'" x2="'+(cx+dx)+'" y2="'+(cy+dy)+'" stroke="#7a5fc0" stroke-width="1.8" opacity=".9"/>';
+  html+='<circle cx="'+cx.toFixed(1)+'" cy="'+cy.toFixed(1)+'" r="8" fill="#e08a3c" stroke="#9f5a20" stroke-width="2"/>';
+  $("marker").innerHTML=html;
+}
+
+function renderStage(){
+  var m=motion(state.t);
+  var cx=500, cy=120, scale=350;
+  var bx=cx+m.x*scale;
+  var html="";
+  html+='<rect x="120" y="62" width="22" height="116" fill="#7d93a6"/>';
+  html+='<line x1="142" y1="'+cy+'" x2="'+(bx-36)+'" y2="'+cy+'" stroke="#6d8295" stroke-width="3" stroke-linecap="round"/>';
+  html+='<line x1="'+cx+'" y1="42" x2="'+cx+'" y2="176" stroke="#93a1b1" stroke-width="1.4" stroke-dasharray="6 6"/>';
+  html+='<text x="'+(cx+10)+'" y="172" font-size="12" fill="#5b6b7d">O 平衡位置</text>';
+
+  html+='<rect x="'+(bx-36)+'" y="'+(cy-28)+'" width="72" height="56" rx="8" fill="#2f6fb0" stroke="#1d4d7d" stroke-width="2"/>';
+  html+='<text x="'+bx+'" y="'+(cy+5)+'" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">m</text>';
+
+  var fLen=Math.min(70,Math.abs(m.a)*28);
+  var fDir=m.a>=0?1:-1;
+  var vDir=m.v>=0?1:-1;
+  var vLen=Math.min(70,Math.abs(m.v)*18);
+  if(fLen>2){
+    var fx1=bx, fx2=bx+fDir*fLen;
+    html+='<line x1="'+fx1+'" y1="'+(cy+48)+'" x2="'+fx2+'" y2="'+(cy+48)+'" stroke="#c85a4a" stroke-width="3" stroke-linecap="round"/>';
+    html+='<polygon points="'+(fx2+fDir*8)+','+(cy+48)+' '+(fx2-fDir*5)+','+(cy+42)+' '+(fx2-fDir*5)+','+(cy+54)+'" fill="#c85a4a"/>';
+    html+='<text x="'+(fx2+fDir*12)+'" y="'+(cy+52)+'" font-size="12" fill="#c85a4a">F/a</text>';
+  }
+  if(vLen>2){
+    var vx1=bx, vx2=bx+vDir*vLen;
+    html+='<line x1="'+vx1+'" y1="'+(cy-48)+'" x2="'+vx2+'" y2="'+(cy-48)+'" stroke="#2f8f5b" stroke-width="3" stroke-linecap="round"/>';
+    html+='<polygon points="'+(vx2+vDir*8)+','+(cy-48)+' '+(vx2-vDir*5)+','+(cy-54)+' '+(vx2-vDir*5)+','+(cy-42)+'" fill="#2f8f5b"/>';
+    html+='<text x="'+(vx2+vDir*12)+'" y="'+(cy-44)+'" font-size="12" fill="#2f8f5b">v</text>';
+  }
+  $("stageMoving").innerHTML=html;
+  $("stageStatic").innerHTML="";
+}
+
+function renderControls(){
+  var m=motion(state.t);
+  var T=period(), f=frequency();
+  $("AOut").textContent=P.A.toFixed(2)+" m";
+  $("wOut").textContent=P.w.toFixed(2)+" rad/s";
+  $("phiOut").textContent=Math.round(radToDeg(P.phi))+"°（"+phiPiText(P.phi)+"）";
+  $("speedOut").textContent=state.speed.toFixed(2)+"×";
+  $("liveT").textContent=state.t.toFixed(2)+" s";
+  $("liveX").textContent=m.x.toFixed(3)+" m";
+  $("liveV").textContent=m.v.toFixed(3)+" m/s";
+  $("liveA").textContent=m.a.toFixed(2)+" m/s²";
+  $("livePhase").textContent=m.ph.toFixed(2)+" rad";
+  $("livePhi").textContent=Math.round(radToDeg(P.phi))+"°（"+phiPiText(P.phi)+"）";
+  $("liveTperiod").textContent=T.toFixed(2)+" s";
+  $("liveF").textContent=f.toFixed(2)+" Hz";
+
+  var phiText=phiPiText(P.phi);
+  var phiTerm="";
+  if(phiText!=="0"){
+    phiTerm=(P.phi>=0?" + ":" − ")+phiText.replace(/^−/,"");
+  }
+  $("expr").textContent="x = "+P.A.toFixed(2)+" sin("+P.w.toFixed(2)+" t"+phiTerm+")";
+
+  if(Math.abs(m.x)<1e-4){
+    $("forceNote").textContent="位移为零，回复力 F=-kx=0，振子经过平衡位置，速度最大；动能最大、势能最小。";
+  }else if(m.x>0){
+    $("forceNote").textContent="位移为正，回复力 F=-kx 指向平衡位置（向左）；加速度方向与回复力相同。";
+  }else{
+    $("forceNote").textContent="位移为负，回复力 F=-kx 指向平衡位置（向右）；加速度方向与回复力相同。";
+  }
+
+  if(Math.abs(m.v)<0.01){
+    $("speedNote").textContent="速度接近零，振子到达最大位移处；此时动能最小、势能最大，随后将向平衡位置返回。";
+  }else if(m.v>0){
+    $("speedNote").textContent="速度为正：曲线切线向上，位移 x 正在增大，振子向正方向运动。";
+  }else{
+    $("speedNote").textContent="速度为负：曲线切线向下，位移 x 正在减小，振子向平衡位置或负方向运动。";
+  }
+  $("playState").textContent=state.running?"播放中":"已暂停";
+}
+
+function render(){
+  renderChart();
+  renderStage();
+  renderControls();
+}
+
+function tick(ts){
+  if(!state.running) return;
+  if(!state.last) state.last=ts;
+  var dt=Math.min((ts-state.last)/1000,0.05);
+  state.last=ts;
+  state.t+=dt*state.speed;
+  var g=geo();
+  if(state.t>g.Tmax) state.t=0;
+  render();
+  if(state.running) state.raf=requestAnimationFrame(tick);
+}
+function reset(){state.t=0;state.last=0;render();}
+function start(){
+  state.running=true;state.last=0;
+  if(state.raf) cancelAnimationFrame(state.raf);
+  state.raf=requestAnimationFrame(tick);
+}
+function pause(){
+  state.running=false;
+  if(state.raf) cancelAnimationFrame(state.raf);
+  render();
+}
+function clamp(v,lo,hi){return Math.min(hi,Math.max(lo,v));}
+function degToRad(d){return d*Math.PI/180;}
+function radToDeg(r){return r*180/Math.PI;}
+function gcd(a,b){return b===0?a:gcd(b,a%b);}
+function phiPiText(rad){
+  if(Math.abs(rad)<1e-6) return "0";
+  var deg=Math.round(radToDeg(rad));
+  var g=gcd(Math.abs(deg),180);
+  var num=deg/g, den=180/g;
+  var sign=num<0?"−":"";
+  num=Math.abs(num);
+  var coef=num===1?"":String(num);
+  var pi=den===1?"π":"π/"+den;
+  return sign+coef+pi;
+}
+function wrapPhi(v){
+  var p=v%(2*Math.PI);
+  if(p>Math.PI) p-=2*Math.PI;
+  if(p<-Math.PI) p+=2*Math.PI;
+  return p;
+}
+function syncInputs(){
+  var phiDeg=Math.round(radToDeg(P.phi));
+  $("A").value=P.A;$("ANum").value=P.A;
+  $("w").value=P.w;$("wNum").value=P.w;
+  $("phi").value=phiDeg;$("phiNum").value=phiDeg;
+  $("speed").value=state.speed;$("speedNum").value=state.speed;
+}
+function readParams(){
+  P.A=clamp(num("ANum")||num("A"),0.05,0.30);
+  P.w=clamp(num("wNum")||num("w"),0.5,6.0);
+  var phiDeg=clamp(num("phiNum")||num("phi"),-180,180);
+  P.phi=wrapPhi(degToRad(phiDeg));
+  state.speed=clamp(num("speedNum")||num("speed"),0.25,2);
+  syncInputs();
+}
+function afterParam(){readParams();reset();if(state.running)start();}
+function phiManual(){
+  readParams();
+  document.querySelectorAll(".preset-btn").forEach(function(b){b.classList.remove("active");});
+  reset();if(state.running)start();
+}
+
+$("A").addEventListener("input",afterParam);
+$("ANum").addEventListener("input",afterParam);
+$("w").addEventListener("input",afterParam);
+$("wNum").addEventListener("input",afterParam);
+$("phi").addEventListener("input",phiManual);
+$("phiNum").addEventListener("input",phiManual);
+$("speed").addEventListener("input",function(){state.speed=clamp(num("speed"),.25,2);syncInputs();render();});
+$("speedNum").addEventListener("input",function(){state.speed=clamp(num("speedNum"),.25,2);syncInputs();render();});
+
+document.querySelectorAll(".preset-btn").forEach(function(btn){
+  btn.addEventListener("click",function(){
+    var phiDeg=parseFloat(btn.dataset.phi);
+    P.phi=wrapPhi(degToRad(phiDeg));
+    $("phi").value=phiDeg;
+    $("phiNum").value=phiDeg;
+    document.querySelectorAll(".preset-btn").forEach(function(b){b.classList.remove("active");});
+    btn.classList.add("active");
+    reset();if(state.running)start();
+  });
+});
+
+$("btnPlay").addEventListener("click",function(){
+  if(state.running){pause();}else{start();}
+  $("btnPlay").textContent=state.running?"暂停":"播放";
+});
+$("btnReset").addEventListener("click",function(){reset();start();$("btnPlay").textContent="暂停";});
+
+render();
+state.raf=requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
