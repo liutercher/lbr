@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>斜槽小球一维碰撞 · 验证动量守恒定律 | EDU-546607</title>
+<style>
+:root{
+  --ink:#1f2d3d;--ink2:#5b6b7d;--line:#d8e2ec;--bg:#eef3f8;--card:#fff;
+  --blue:#2f6fb0;--orange:#e08a3c;--green:#2f8f5b;--purple:#7a5fc0;
+  --shadow:0 6px 22px rgba(30,60,90,.12);--radius:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Microsoft YaHei","PingFang SC","Noto Sans SC",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.65;padding:18px}
+.wrap{max-width:1240px;margin:0 auto}
+header{margin-bottom:14px}
+header h1{font-size:24px;font-weight:800;letter-spacing:-.01em}
+header p{color:var(--ink2);font-size:13px;margin-top:5px;max-width:820px}
+.formula-strip{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.formula-chip{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:13px;box-shadow:var(--shadow)}
+.formula-chip b{color:var(--blue)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+.card h2{font-size:15px;margin-bottom:10px}
+.stage{width:100%}
+svg{width:100%;height:auto;display:block}
+.controls{display:grid;gap:12px}
+.field label{display:block;font-size:12.5px;color:var(--ink2);margin-bottom:3px}
+.field input{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:8px;font-size:14px;background:#fff;color:var(--ink)}
+.field output{float:right;font-family:Georgia,serif;color:var(--orange);font-weight:700}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btns{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.btn{padding:10px 12px;border:none;border-radius:9px;font-size:14px;font-weight:700;cursor:pointer;background:#e7eef5;color:var(--ink)}
+.btn.primary{background:var(--blue);color:#fff}
+.btn.ghost{background:#f2f6fa}
+.note{font-size:12px;color:var(--ink2);background:#f6f9fc;border-radius:10px;padding:10px 12px}
+.note b{color:var(--ink)}
+.live{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.live div{background:#f7f9fc;border:1px solid #edf2f8;border-radius:10px;padding:9px 10px}
+.live span{display:block;font-size:11px;color:#93a1b1}
+.live b{font-family:Georgia,serif;font-size:14px;color:#2a4057}
+.live .hot{background:#fff8f3;border-color:#f0d3c4}
+.live .hot b{color:#a83918}
+.principle{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:16px}
+.principle .card{padding:15px}
+.principle h3{font-size:14px;margin-bottom:7px;color:#21364a}
+.principle p{font-size:12.5px;color:var(--ink2)}
+.principle .eq{margin-top:8px;padding:8px 9px;border-radius:9px;background:#fbf8f3;border:1px solid #f0dfd2;text-align:center;font-family:Georgia,serif;color:#263b50;font-size:13px}
+.table-card{margin-top:16px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{border:1px solid var(--line);padding:8px 7px;text-align:center;white-space:nowrap}
+th{background:#f0f6fc;color:var(--ink2)}
+.warn{color:#a83918;font-weight:700}
+@media(max-width:1020px){.grid{grid-template-columns:1fr}.principle{grid-template-columns:1fr 1fr}}
+@media(max-width:640px){.principle{grid-template-columns:1fr}.row2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>斜槽小球一维碰撞 · 验证动量守恒定律</h1>
+    <p>较大质量的入射小球从斜槽滚下，在槽末端与较小质量的被碰小球发生正碰；两球随后做平抛运动。由于下落高度相同，飞行时间相等，可用水平射程代替水平速度。</p>
+    <div class="formula-strip">
+      <div class="formula-chip">动量守恒：<b>m₁v₁ = m₁v₁′ + m₂v₂′</b></div>
+      <div class="formula-chip">平抛射程：<b>x = vT</b></div>
+      <div class="formula-chip">距离验证：<b>m₁s₁ = m₁s₁′ + m₂s₂′</b></div>
+    </div>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <h2>实验装置与落点模拟</h2>
+      <svg class="stage" viewBox="0 0 1000 430" id="stage" aria-label="斜槽小球碰撞与平抛落点模拟">
+        <rect x="0" y="0" width="1000" height="430" fill="#f8fbfe"/>
+        <!-- 斜槽支架 -->
+        <path d="M120 92 L350 176 L380 176" fill="none" stroke="#6d8295" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M120 104 L350 188 L380 188" fill="none" stroke="#a9bccd" stroke-width="3" stroke-linecap="round" opacity=".6"/>
+        <line x1="150" y1="100" x2="150" y2="286" stroke="#7d93a6" stroke-width="5"/>
+        <line x1="330" y1="176" x2="330" y2="286" stroke="#7d93a6" stroke-width="5"/>
+        <line x1="120" y1="286" x2="360" y2="286" stroke="#7d93a6" stroke-width="5"/>
+
+        <!-- 白纸与复写纸 -->
+        <rect x="120" y="300" width="780" height="34" rx="4" fill="#fff" stroke="#c9d6e2"/>
+        <rect x="145" y="306" width="730" height="22" rx="3" fill="#f4f7fb" stroke="#d8e2ec"/>
+        <line x1="380" y1="176" x2="380" y2="334" stroke="#93a1b1" stroke-width="1.2" stroke-dasharray="5 5"/>
+        <text x="380" y="356" text-anchor="middle" font-size="13" fill="#5b6b7d">O₁</text>
+
+        <!-- 轨迹 -->
+        <path id="refTraj" fill="none" stroke="#9fb6c9" stroke-width="2" stroke-dasharray="6 6" opacity=".7"/>
+        <path id="aTraj" fill="none" stroke="#2f6fb0" stroke-width="2.4" stroke-dasharray="7 5" opacity=".9"/>
+        <path id="bTraj" fill="none" stroke="#e08a3c" stroke-width="2.4" stroke-dasharray="7 5" opacity=".9"/>
+
+        <!-- 碰撞闪光 -->
+        <circle id="flash" cx="392" cy="176" r="0" fill="rgba(224,138,60,.22)" stroke="#e08a3c" stroke-width="2" class="hide"/>
+
+        <!-- 入射球 A -->
+        <g id="ballA">
+          <circle r="13" fill="#2f6fb0" stroke="#1d4d7d" stroke-width="2"/>
+          <text y="5" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">A</text>
+        </g>
+        <!-- 被碰球 B -->
+        <g id="ballB">
+          <circle r="13" fill="#e08a3c" stroke="#9f5a20" stroke-width="2"/>
+          <text y="5" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">B</text>
+        </g>
+
+        <!-- 落点标记 -->
+        <g id="marks"></g>
+        <text x="120" y="52" font-size="12" fill="#5b6b7d">斜槽末端保持水平；A 为入射球，B 为被碰球。</text>
+      </svg>
+      <div class="note" style="margin-top:10px">
+        <b>落点含义：</b><span class="warn">P</span> 不放 B 时 A 单独飞出的落点；<span class="warn">M</span> 碰撞后 A 的落点；<span class="warn">N</span> 碰撞后 B 的落点。
+      </div>
+    </section>
+
+    <aside class="card controls">
+      <h2>实验参数</h2>
+      <div class="field">
+        <label>入射球质量 m₁ (g) <output id="m1Out">45</output></label>
+        <input id="m1" type="range" min="20" max="60" step="5" value="45">
+      </div>
+      <div class="field">
+        <label>被碰球质量 m₂ (g) <output id="m2Out">20</output></label>
+        <input id="m2" type="range" min="10" max="35" step="5" value="20">
+      </div>
+      <div class="field">
+        <label>释放高度对应水平速度 v₁ (m/s) <output id="v1Out">1.00</output></label>
+        <input id="v1" type="range" min="0.5" max="1.5" step="0.05" value="1.00">
+      </div>
+      <div class="field">
+        <label>播放速度 <output id="speedOut">1.00×</output></label>
+        <input id="speed" type="range" min="0.5" max="2" step="0.05" value="1">
+      </div>
+      <div class="btns">
+        <button class="btn primary" id="btnStart">▶ 开始完整演示</button>
+        <button class="btn ghost" id="btnReset">↺ 复位</button>
+      </div>
+      <div class="note" id="massWarn" style="margin-top:6px"></div>
+      <div class="note" id="status">初始状态：A 位于释放点，B 位于槽末端。</div>
+      <div class="note">碰后速度按弹性碰撞近似计算；课堂比较重点为碰前、碰后总动量是否相等。</div>
+
+      <div class="live">
+        <div><span>碰前速度 v₁</span><b id="liveV1">1.00 m/s</b></div>
+        <div><span>碰后 A 速度 v₁′</span><b id="liveV1p">0.38 m/s</b></div>
+        <div><span>碰后 B 速度 v₂′</span><b id="liveV2p">1.38 m/s</b></div>
+        <div><span>理论相对误差</span><b id="liveErr">0.00%</b></div>
+        <div><span>碰前 m₁s₁</span><b id="liveBefore">45.0</b></div>
+        <div><span>碰后 m₁s₁′ + m₂s₂′</span><b id="liveAfter">45.0</b></div>
+      </div>
+    </aside>
+  </div>
+
+  <section class="card table-card">
+    <h2>数据处理：用水平射程代替速度</h2>
+    <table>
+      <thead>
+        <tr><th>项目</th><th>碰撞前</th><th>碰撞后入射球 A</th><th>碰撞后被碰球 B</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>水平速度</td><td>v₁</td><td>v₁′</td><td>v₂′</td></tr>
+        <tr><td>水平射程</td><td>s₁ = OP</td><td>s₁′ = OM</td><td>s₂′ = ON</td></tr>
+        <tr><td>距离表达式</td><td id="rowS1">m₁s₁</td><td id="rowS1p">m₁s₁′</td><td id="rowS2p">m₂s₂′</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="principle">
+    <div class="card">
+      <h3>1. 为什么射程能代替速度</h3>
+      <p>两球从同一高度做平抛运动，下落高度相同，因此飞行时间 T 相同。水平方向匀速运动，射程 x = vT。</p>
+      <div class="eq">x = vT</div>
+    </div>
+    <div class="card">
+      <h3>2. 动量式如何改写</h3>
+      <p>原动量守恒式两边同乘相同飞行时间 T，速度就被对应水平射程替换。</p>
+      <div class="eq">m₁v₁T = m₁v₁′T + m₂v₂′T</div>
+    </div>
+    <div class="card">
+      <h3>3. 实验验证式</h3>
+      <p>测出 m₁、m₂ 与三个射程，比较碰撞前后的质量—射程乘积。误差允许范围内相等，即验证动量守恒。</p>
+      <div class="eq">m₁s₁ ≈ m₁s₁′ + m₂s₂′</div>
+    </div>
+    <div class="card">
+      <h3>4. 实验注意事项</h3>
+      <p>斜槽末端必须水平；入射球质量应大于被碰球；每次从同一位置静止释放；两球心等高并发生正碰；多次落点取平均位置。</p>
+    </div>
+  </section>
+</div>
+
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id);};
+var LX=120, LY=92, EX=380, OX=380, EY=176, GROUND=300, PX=170, FALL=124;
+var state={
+  phase:"ready", run:0, rollT:0, flyT:0, wait:0, speed:1,
+  a:{x:120,y:92}, b:{x:404,y:176},
+  showRef:false, landedP:false, landedM:false, landedN:false,
+  running:false, raf:null, last:0
+};
+
+function num(id){return parseFloat($(id).value)||0;}
+function phys(){
+  var m1=num("m1")/1000, m2=num("m2")/1000, v1=num("v1");
+  var M=m1+m2;
+  var v1p=(m1-m2)/M*v1;
+  var v2p=2*m1/M*v1;
+  var s1=v1, s1p=v1p, s2p=v2p;
+  return {m1:m1,m2:m2,v1:v1,v1p:v1p,v2p:v2p,s1:s1,s1p:s1p,s2p:s2p,
+    pxP:OX+PX*s1, pxM:OX+PX*s1p, pxN:OX+PX*s2p};
+}
+function trackPos(t){
+  t=Math.max(0,Math.min(1,t));
+  if(t<0.75){
+    var u=t/0.75;
+    return {x:120+230*u, y:92+84*u};
+  }
+  var u=(t-0.75)/0.25;
+  return {x:350+30*u, y:176};
+}
+function projectile(u, vx){
+  return {x:EX+vx*PX*u, y:EY+FALL*u*u};
+}
+function pathFor(vx){
+  var pts=[];
+  for(var i=0;i<=24;i++){
+    var u=i/24, p=projectile(u,vx);
+    pts.push((i?"L":"M")+p.x.toFixed(1)+" "+p.y.toFixed(1));
+  }
+  return pts.join(" ");
+}
+function setText(id,text){$(id).textContent=text;}
+
+function reset(){
+  state.phase="ready"; state.run=0; state.rollT=0; state.flyT=0; state.wait=0;
+  state.showRef=false; state.landedP=false; state.landedM=false; state.landedN=false;
+  state.a={x:120,y:92}; state.b={x:404,y:176};
+  state.running=false;
+  if(state.raf) cancelAnimationFrame(state.raf);
+  render();
+}
+function resetForCollision(){
+  state.run=1; state.rollT=0; state.flyT=0; state.wait=0;
+  state.landedM=false; state.landedN=false;
+  state.a={x:120,y:92}; state.b={x:404,y:176};
+  state.phase="roll";
+}
+function renderMarks(p){
+  var html="";
+  if(state.landedP) html+='<circle cx="'+p.pxP+'" cy="'+GROUND+'" r="6" fill="#9fb6c9"/><text x="'+p.pxP+'" y="326" text-anchor="middle" font-size="13" fill="#5b6b7d">P</text>';
+  if(state.landedM) html+='<circle cx="'+p.pxM+'" cy="'+GROUND+'" r="6" fill="#2f6fb0"/><text x="'+p.pxM+'" y="326" text-anchor="middle" font-size="13" fill="#2f6fb0">M</text>';
+  if(state.landedN) html+='<circle cx="'+p.pxN+'" cy="'+GROUND+'" r="6" fill="#e08a3c"/><text x="'+p.pxN+'" y="326" text-anchor="middle" font-size="13" fill="#e08a3c">N</text>';
+  $("marks").innerHTML=html;
+}
+function render(){
+  var p=phys();
+  var bRenderX = state.run===0 && state.phase!=="ready" ? 520 : state.b.x;
+  $("ballA").setAttribute("transform","translate("+state.a.x+","+state.a.y+")");
+  $("ballB").setAttribute("transform","translate("+bRenderX+","+state.b.y+")");
+  $("ballB").style.display="block";
+
+  $("refTraj").setAttribute("d", state.showRef||state.run===0?pathFor(p.v1):"");
+  $("aTraj").setAttribute("d", state.run===1?pathFor(p.v1p):"");
+  $("bTraj").setAttribute("d", state.run===1?pathFor(p.v2p):"");
+
+  renderMarks(p);
+  setText("m1Out",(num("m1")).toFixed(0));
+  setText("m2Out",(num("m2")).toFixed(0));
+  setText("v1Out",p.v1.toFixed(2));
+  setText("speedOut",state.speed.toFixed(2)+"×");
+  setText("liveV1",p.v1.toFixed(2)+" m/s");
+  setText("liveV1p",p.v1p.toFixed(2)+" m/s");
+  setText("liveV2p",p.v2p.toFixed(2)+" m/s");
+
+  var pb=p.m1*p.v1, pa=p.m1*p.v1p+p.m2*p.v2p;
+  var sb=p.m1*1000*p.s1, sa=p.m1*1000*p.s1p+p.m2*1000*p.s2p;
+  var rel=Math.abs(pb)>1e-6?Math.abs(pa-pb)/Math.abs(pb)*100:Math.abs(pa)*100;
+  setText("liveBefore",sb.toFixed(1)+" g·单位");
+  setText("liveAfter",sa.toFixed(1)+" g·单位");
+  setText("liveErr",rel.toFixed(2)+" %");
+  setText("rowS1",(p.m1*1000*p.s1).toFixed(1)+" g·单位");
+  setText("rowS1p",(p.m1*1000*p.s1p).toFixed(1)+" g·单位");
+  setText("rowS2p",(p.m2*1000*p.s2p).toFixed(1)+" g·单位");
+
+  var status;
+  if(state.phase==="ready") status="初始状态：A 位于释放点，B 位于槽末端。";
+  else if(state.run===0) status="单独释放 A：本阶段不放 B，落点为 P。";
+  else if(state.phase==="roll") status="碰撞演示：A 滚到槽末端，与 B 正碰。";
+  else if(state.phase==="fly") status="碰撞后两球平抛：A 落点 M，B 落点 N。";
+  else if(state.phase==="wait") status="记录落点，准备进入碰撞阶段。";
+  else status="演示结束：比较 m₁s₁ 与 m₁s₁′ + m₂s₂′。";
+  setText("status",status);
+
+  var warn=$("massWarn");
+  if(num("m1")<=num("m2")) warn.innerHTML='<span class="warn">提示：入射球质量应大于被碰球，否则碰撞后 A 可能反向。</span>';
+  else warn.innerHTML="";
+}
+function tick(ts){
+  if(!state.running) return;
+  if(!state.last) state.last=ts;
+  var dt=Math.min((ts-state.last)/1000,0.05);
+  state.last=ts;
+  var p=phys();
+
+  if(state.phase==="roll"){
+    state.rollT+=dt*state.speed/1.4;
+    var a=trackPos(state.rollT);
+    state.a=a;
+    if(state.rollT>=1){
+      state.phase="fly"; state.flyT=0;
+      if(state.run===1){
+        var fl=$("flash");
+        fl.setAttribute("cx",392); fl.setAttribute("cy",176); fl.setAttribute("r","34");
+        setTimeout(function(){fl.setAttribute("r","0");},350);
+      }
+    }
+  }else if(state.phase==="fly"){
+    state.flyT+=dt*state.speed/1.15;
+    var u=Math.min(state.flyT,1);
+    if(state.run===0){
+      state.a=projectile(u,p.v1);
+      if(u>=1){state.landedP=true; state.showRef=true; state.phase="wait"; state.wait=0;}
+    }else{
+      state.a=projectile(u,p.v1p);
+      state.b=projectile(u,p.v2p);
+      if(u>=1){state.landedM=true; state.landedN=true; state.phase="wait"; state.wait=0;}
+    }
+  }else if(state.phase==="wait"){
+    state.wait+=dt*state.speed;
+    if(state.wait>0.9){
+      if(state.run===0){resetForCollision();}
+      else{state.phase="done"; state.running=false;}
+    }
+  }
+  render();
+  if(state.running) state.raf=requestAnimationFrame(tick);
+}
+function start(){
+  reset();
+  state.phase="roll";
+  state.running=true; state.last=0;
+  state.raf=requestAnimationFrame(tick);
+}
+
+$("btnStart").addEventListener("click",start);
+$("btnReset").addEventListener("click",reset);
+["m1","m2","v1"].forEach(function(id){
+  $(id).addEventListener("input",function(){ if(state.raf) cancelAnimationFrame(state.raf); reset(); });
+});
+$("speed").addEventListener("input",function(){ state.speed=parseFloat(this.value); render(); });
+
+render();
+})();
+</script>
+</body>
+</html>
