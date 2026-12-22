@@ -190,6 +190,7 @@ button{cursor:pointer}
 .section-number.mechanical{background:linear-gradient(145deg,#379b76,#1f7354);box-shadow:0 8px 18px rgba(45,139,106,.20)}
 .section-number.gravity{background:linear-gradient(145deg,#4b82c7,#2b568d);box-shadow:0 8px 18px rgba(60,111,174,.20)}
 .section-number.wave{background:linear-gradient(145deg,#7a5fc0,#553d94);box-shadow:0 8px 18px rgba(122,95,192,.20)}
+.section-number.instrument{background:linear-gradient(145deg,#2f8f9f,#1f6572);box-shadow:0 8px 18px rgba(47,143,159,.20)}
 
 .lesson-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .lesson-card{
@@ -202,6 +203,7 @@ button{cursor:pointer}
 .lesson-card.mechanical{--accent:#2d8b6a;--accent-deep:#1e6b52;--accent-soft:#e5f5ef}
 .lesson-card.gravity{--accent:#3c6fae;--accent-deep:#2a5185;--accent-soft:#e8f0fb}
 .lesson-card.wave{--accent:#7a5fc0;--accent-deep:#553d94;--accent-soft:#f0ebfb}
+.lesson-card.instrument{--accent:#2f8f9f;--accent-deep:#1f6572;--accent-soft:#e5f4f6}
 .wave-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .lesson-card:hover{transform:translateY(-5px);border-color:#c9d6e7;box-shadow:0 20px 42px rgba(31,48,75,.12)}
 .card-link{display:flex;flex-direction:column;height:100%;min-height:100%}
@@ -389,6 +391,7 @@ footer .mini{width:22px;height:22px;border-radius:7px;background:#1b2c44;color:#
       <a href="#mechanical">机械能</a>
       <a href="#gravity">万有引力</a>
       <a href="#wave">机械波</a>
+      <a href="#instrument">测量工具</a>
     </nav>
   </div>
 </header>
@@ -402,7 +405,7 @@ footer .mini{width:22px;height:22px;border-radius:7px;background:#1b2c44;color:#
       <p class="hero-lead">从人船模型的“人走船退”，到机械能守恒中的重心变化，再到卫星变轨与金星凌日。用可操作的动画，把抽象规律变成可以直接观察的画面。</p>
       <div class="hero-actions">
         <a class="btn-primary" href="#momentum">
-          浏览 17 个课件
+          浏览 18 个课件
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </a>
       </div>
@@ -449,8 +452,8 @@ footer .mini{width:22px;height:22px;border-radius:7px;background:#1b2c44;color:#
   </section>
 
   <section class="stat-strip" aria-label="资源统计">
-    <div class="stat"><b>14<small>个</small></b><span>交互课件</span></div>
-    <div class="stat"><b>4<small>类</small></b><span>知识板块</span></div>
+    <div class="stat"><b>18<small>个</small></b><span>交互课件</span></div>
+    <div class="stat"><b>5<small>类</small></b><span>知识板块</span></div>
     <div class="stat"><b>100<small>%</small></b><span>离线可用</span></div>
     <div class="stat"><b>2026<small>.12</small></b><span>最近整理</span></div>
   </section>
@@ -471,7 +474,8 @@ footer .mini{width:22px;height:22px;border-radius:7px;background:#1b2c44;color:#
       <button class="filter-pill" type="button" data-filter="mechanical" aria-pressed="false">机械能</button>
       <button class="filter-pill" type="button" data-filter="gravity" aria-pressed="false">万有引力</button>
       <button class="filter-pill" type="button" data-filter="wave" aria-pressed="false">机械波</button>
-      <span class="result-count" id="resultCount" aria-live="polite">17 个课件</span>
+      <button class="filter-pill" type="button" data-filter="instrument" aria-pressed="false">测量工具</button>
+      <span class="result-count" id="resultCount" aria-live="polite">18 个课件</span>
     </div>
   </section>
 
@@ -490,7 +494,7 @@ footer .mini{width:22px;height:22px;border-radius:7px;background:#1b2c44;color:#
       <article class="lesson-card momentum" data-category="momentum" data-search="人船模型 动量守恒 反冲 位移 质心 rcmx 基础">
         <a class="card-link" href="rcmx.html" target="_blank" rel="noopener">
           <div class="card-visual">
-            <span class="card-index">01 / 17</span>
+            <span class="card-index">01 / 18</span>
             <span class="card-kind">基础模型</span>
             <div class="card-art" aria-hidden="true">
               <svg viewBox="0 0 160 116">
@@ -523,7 +527,7 @@ footer .mini{width:22px;height:22px;border-radius:7px;background:#1b2c44;color:#
       <article class="lesson-card momentum" data-category="momentum" data-search="滑块 圆弧 小车 反冲 动量守恒 人船模型 rcmxhk">
         <a class="card-link" href="rcmxhk.html" target="_blank" rel="noopener">
           <div class="card-visual">
-            <span class="card-index">02 / 17</span>
+            <span class="card-index">02 / 18</span>
             <span class="card-kind">曲面反冲</span>
             <div class="card-art" aria-hidden="true">
               <svg viewBox="0 0 160 116">
@@ -556,7 +560,7 @@ footer .mini{width:22px;height:22px;border-radius:7px;background:#1b2c44;color:#
       <article class="lesson-card momentum" data-category="momentum" data-search="U形槽 小球 小车 往复 释放高度 质心 人船模型 rcmxtz1">
         <a class="card-link" href="rcmxtz1.html" target="_blank" rel="noopener">
           <div class="card-visual">
-            <span class="card-index">03 / 17</span>
+            <span class="card-index">03 / 18</span>
             <span class="card-kind">可调释放</span>
             <div class="card-art" aria-hidden="true">
               <svg viewBox="0 0 160 116">
@@ -587,7 +591,7 @@ footer .mini{width:22px;height:22px;border-radius:7px;background:#1b2c44;color:#
       <article class="lesson-card momentum" data-category="momentum" data-search="木板 摆球 摆角 动量守恒 人船模型 rcmxtz2">
         <a class="card-link" href="rcmxtz2.html" target="_blank" rel="noopener">
           <div class="card-visual">
-            <span class="card-index">04 / 17</span>
+            <span class="card-index">04 / 18</span>
             <span class="card-kind">摆球系统</span>
             <div class="card-art" aria-hidden="true">
               <svg viewBox="0 0 160 116">
@@ -619,7 +623,7 @@ footer .mini{width:22px;height:22px;border-radius:7px;background:#1b2c44;color:#
       <article class="lesson-card momentum" data-category="momentum" data-search="摆球 小车 支架 动量守恒 人船模型 rcmxtz3">
         <a class="card-link" href="rcmxtz3.html" target="_blank" rel="noopener">
           <div class="card-visual">
-            <span class="card-index">05 / 17</span>
+            <span class="card-index">05 / 18</span>
             <span class="card-kind">支架摆球</span>
             <div class="card-art" aria-hidden="true">
               <svg viewBox="0 0 160 116">
@@ -653,7 +657,7 @@ footer .mini{width:22px;height:22px;border-radius:7px;background:#1b2c44;color:#
       <article class="lesson-card momentum" data-category="momentum" data-search="小球 圆弧板 上滑 飞出 初速度 v0 动量守恒 光滑地面 位移 质心 rcmxgd">
         <a class="card-link" href="rcmxgd.html" target="_blank" rel="noopener">
           <div class="card-visual">
-            <span class="card-index">06 / 17</span>
+            <span class="card-index">06 / 18</span>
             <span class="card-kind">新增 · 圆弧上滑</span>
             <div class="card-art" aria-hidden="true">
               <svg viewBox="0 0 160 116">
@@ -689,7 +693,7 @@ footer .mini{width:22px;height:22px;border-radius:7px;background:#1b2c44;color:#
       <article class="lesson-card momentum" data-category="momentum" data-search="弹簧 弹射 滑块 曲面 动量守恒 人船模型 质心 连续循环 rcmxtz4">
         <a class="card-link" href="rcmxtz4.html" target="_blank" rel="noopener">
           <div class="card-visual">
-            <span class="card-index">07 / 17</span>
+            <span class="card-index">07 / 18</span>
             <span class="card-kind">新增 · 弹簧人船</span>
             <div class="card-art" aria-hidden="true">
               <svg viewBox="0 0 160 116">
@@ -725,7 +729,7 @@ footer .mini{width:22px;height:22px;border-radius:7px;background:#1b2c44;color:#
       <article class="lesson-card momentum" data-category="momentum" data-search="圆弧凹槽 四分之一圆弧 小球 动量守恒 人船模型 可调质量 初速度 B点 A点 凹槽底部厚度 H rcmxac">
         <a class="card-link" href="rcmxac.html" target="_blank" rel="noopener">
           <div class="card-visual">
-            <span class="card-index">08 / 17</span>
+            <span class="card-index">08 / 18</span>
             <span class="card-kind">新增 · 圆弧凹槽</span>
             <div class="card-art" aria-hidden="true">
               <svg viewBox="0 0 160 116">
@@ -759,7 +763,7 @@ footer .mini{width:22px;height:22px;border-radius:7px;background:#1b2c44;color:#
       <article class="lesson-card momentum" data-category="momentum" data-search="气垫导轨 动量守恒 光电门 挡光片 弹性碰撞 完全非弹性 反冲 弹簧片 momentum-conservation">
         <a class="card-link" href="momentum-conservation.html" target="_blank" rel="noopener">
           <div class="card-visual">
-            <span class="card-index">09 / 17</span>
+            <span class="card-index">09 / 18</span>
             <span class="card-kind">实验模拟</span>
             <div class="card-art" aria-hidden="true">
               <svg viewBox="0 0 160 116">
@@ -792,7 +796,7 @@ footer .mini{width:22px;height:22px;border-radius:7px;background:#1b2c44;color:#
       <article class="lesson-card momentum" data-category="momentum" data-search="斜槽 小球 一维碰撞 平抛 落点 动量守恒 射程 验证实验 xiecao-collision">
         <a class="card-link" href="xiecao-collision.html" target="_blank" rel="noopener">
           <div class="card-visual">
-            <span class="card-index">10 / 17</span>
+            <span class="card-index">10 / 18</span>
             <span class="card-kind">实验模拟</span>
             <div class="card-art" aria-hidden="true">
               <svg viewBox="0 0 160 116">
@@ -844,7 +848,7 @@ footer .mini{width:22px;height:22px;border-radius:7px;background:#1b2c44;color:#
       <article class="lesson-card mechanical is-wide" data-category="mechanical" data-search="链条 液柱 机械能守恒 重心 势能 非质点 链条与液柱">
         <a class="card-link" href="链条与液柱-机械能守恒交互课件.html" target="_blank" rel="noopener">
           <div class="card-visual">
-            <span class="card-index">09 / 17</span>
+            <span class="card-index">09 / 18</span>
             <span class="card-kind">非质点系统</span>
             <div class="card-art" aria-hidden="true">
               <svg viewBox="0 0 230 166">
@@ -905,7 +909,7 @@ footer .mini{width:22px;height:22px;border-radius:7px;background:#1b2c44;color:#
       <article class="lesson-card gravity" data-category="gravity" data-search="卫星 变轨 万有引力 航天 轨道 周期 卫星变轨">
         <a class="card-link" href="卫星变轨交互演示.html" target="_blank" rel="noopener">
           <div class="card-visual">
-            <span class="card-index">10 / 17</span>
+            <span class="card-index">10 / 18</span>
             <span class="card-kind">航天</span>
             <div class="card-art" aria-hidden="true">
               <svg viewBox="0 0 160 116">
@@ -937,7 +941,7 @@ footer .mini{width:22px;height:22px;border-radius:7px;background:#1b2c44;color:#
       <article class="lesson-card gravity" data-category="gravity" data-search="金星凌日 视差 天体运动 轨道半径 周期 向心加速度 金星">
         <a class="card-link" href="金星凌日视差教学课件.html" target="_blank" rel="noopener">
           <div class="card-visual">
-            <span class="card-index">11 / 17</span>
+            <span class="card-index">11 / 18</span>
             <span class="card-kind">天体测量</span>
             <div class="card-art" aria-hidden="true">
               <svg viewBox="0 0 160 116">
@@ -984,7 +988,7 @@ footer .mini{width:22px;height:22px;border-radius:7px;background:#1b2c44;color:#
       <article class="lesson-card wave" data-category="wave" data-search="机械波 干涉 加强点 减弱点 路程差 波长 波源 相向传播 相干叠加 jieshe">
         <a class="card-link" href="jieshe.html" target="_blank" rel="noopener">
           <div class="card-visual">
-            <span class="card-index">12 / 17</span>
+            <span class="card-index">12 / 18</span>
             <span class="card-kind">相干叠加</span>
             <div class="card-art" aria-hidden="true">
               <svg viewBox="0 0 160 116">
@@ -1014,7 +1018,7 @@ footer .mini{width:22px;height:22px;border-radius:7px;background:#1b2c44;color:#
       <article class="lesson-card wave" data-category="wave" data-search="机械波 波形 振动图像 y-x x-t 波长 波速 振幅 观察点 jixiebo-zhendong">
         <a class="card-link" href="jixiebo-zhendong.html" target="_blank" rel="noopener">
           <div class="card-visual">
-            <span class="card-index">13 / 17</span>
+            <span class="card-index">13 / 18</span>
             <span class="card-kind">图像对照</span>
             <div class="card-art" aria-hidden="true">
               <svg viewBox="0 0 160 116">
@@ -1042,7 +1046,7 @@ footer .mini{width:22px;height:22px;border-radius:7px;background:#1b2c44;color:#
       <article class="lesson-card wave" data-category="wave" data-search="简谐运动 弹簧振子 单摆 竖直弹簧 振动图像 x-t 振幅 周期 频率 角频率 shm-oscillator">
         <a class="card-link" href="shm-oscillator.html" target="_blank" rel="noopener">
           <div class="card-visual">
-            <span class="card-index">14 / 17</span>
+            <span class="card-index">14 / 18</span>
             <span class="card-kind">简谐运动</span>
             <div class="card-art" aria-hidden="true">
               <svg viewBox="0 0 160 116">
@@ -1072,7 +1076,7 @@ footer .mini{width:22px;height:22px;border-radius:7px;background:#1b2c44;color:#
       <article class="lesson-card wave" data-category="wave" data-search="简谐运动 图像 A ω 初相位 φ 相位 正弦 余弦 周期 频率 切线 速度 回复力 加速度 对称性 shm-x-t-image">
         <a class="card-link" href="shm-x-t-image.html" target="_blank" rel="noopener">
           <div class="card-visual">
-            <span class="card-index">15 / 17</span>
+            <span class="card-index">15 / 18</span>
             <span class="card-kind">参数图像</span>
             <div class="card-art" aria-hidden="true">
               <svg viewBox="0 0 160 116">
@@ -1099,6 +1103,50 @@ footer .mini{width:22px;height:22px;border-radius:7px;background:#1b2c44;color:#
     </div>
   </section>
 
+  <section class="knowledge-section" id="instrument" data-section="instrument">
+    <div class="section-head">
+      <div class="section-number instrument">05</div>
+      <div class="section-copy">
+        <div class="kicker">Laboratory Instruments</div>
+        <h2>实验测量工具 · 读数</h2>
+        <p>从秒表开始，专项展示测量工具的表盘、量程、分度值和读数方法，方便课堂投屏讲解与读数练习。</p>
+      </div>
+      <span class="section-count">1 个课件</span>
+    </div>
+
+    <div class="lesson-grid">
+      <article class="lesson-card instrument" data-category="instrument" data-search="秒表 停表 计时器 读数 量程 分度值 小表盘 大表盘 指针 定格 复位 双刻度 半格 总秒数 stopwatch">
+        <a class="card-link" href="stopwatch.html" target="_blank" rel="noopener">
+          <div class="card-visual">
+            <span class="card-index">16 / 18</span>
+            <span class="card-kind">测量工具</span>
+            <div class="card-art" aria-hidden="true">
+              <svg viewBox="0 0 160 116">
+                <circle class="white" cx="80" cy="62" r="38"/>
+                <path class="thin" d="M80 24v8M80 92v8M42 62h8M110 62h8M53 35l6 6M101 83l6 6M101 35l-6 6M53 83l-6 6"/>
+                <path class="stroke" d="M80 62 101 43"/>
+                <path class="stroke" d="M80 62 68 72" opacity=".6"/>
+                <circle class="dot" cx="80" cy="62" r="4"/>
+                <path class="stroke" d="M72 14h16" opacity=".7"/>
+              </svg>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="card-kicker">Stopwatch Reading</div>
+            <h3 class="card-title">秒表使用与读数</h3>
+            <p class="card-desc">按标准机械秒表规格绘制双刻度表盘，可调初始分钟、秒数和速度；支持开始、暂停、定格读数和复位，练习小表盘半格判断与大表盘读数。</p>
+            <div class="card-foot">
+              <div class="card-tags"><span>秒表</span><span>双刻度读数</span><span>半格判断</span></div>
+              <span class="card-open">打开课件
+                <svg viewBox="0 0 24 24" fill="none"><path d="M7 17 17 7M9 7h8v8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              </span>
+            </div>
+          </div>
+        </a>
+      </article>
+    </div>
+  </section>
+
   <div class="empty-state" id="emptyState" hidden>
     <b>没有找到匹配的课件</b>
     <span>试试更换关键词，或切换到“全部”分类。</span>
@@ -1107,7 +1155,7 @@ footer .mini{width:22px;height:22px;border-radius:7px;background:#1b2c44;color:#
   <footer>
     <div class="foot-row">
       <div class="foot-mark"><span class="mini">Φ</span><div><strong class="foot-title"><svg viewBox="0 0 112 25" aria-hidden="true" focusable="false"><use href="#edu-wordmark"/></svg><span>· 高中物理</span></strong><br>交互课件资源库</div></div>
-      <div>页面整理于 2026.12 · 共 17 个课件</div>
+      <div>页面整理于 2026.12 · 共 18 个课件</div>
     </div>
   </footer>
 
