@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>游标卡尺使用与读数 · 交互动画</title>
+<style>
+:root{
+  --ink:#1f2d3d;--ink2:#5b6b7d;--line:#d8e2ec;--bg:#eef3f8;--card:#fff;
+  --blue:#2f6fb0;--orange:#e08a3c;--green:#2f8f5b;--red:#c85a4a;--purple:#7a5fc0;
+  --shadow:0 6px 22px rgba(30,60,90,.12);--radius:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Microsoft YaHei","PingFang SC","Noto Sans SC",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.65;padding:18px}
+.wrap{max-width:1320px;margin:0 auto}
+header{margin-bottom:14px}
+header h1{font-size:25px;font-weight:800;letter-spacing:-.01em}
+header p{color:var(--ink2);font-size:13px;margin-top:5px;max-width:980px}
+.formula-strip{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.formula-chip{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:13px;box-shadow:var(--shadow)}
+.formula-chip b{color:var(--blue)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}
+.main-col{display:grid;gap:16px;min-width:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+.card h2{font-size:15px;margin-bottom:10px}
+.stage-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.stage-head h2{margin-bottom:0}
+.stage-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.toolbar-note{font-size:12px;color:var(--ink2);white-space:nowrap}
+.btn{padding:10px 13px;border:none;border-radius:9px;font-size:14px;font-weight:700;cursor:pointer}
+.btn.primary{background:var(--blue);color:#fff}
+.btn.ghost{background:#e7eef5;color:var(--ink)}
+.btn.warn{background:#fff4ec;color:#a83918;border:1px solid #f0d3c4}
+svg{width:100%;height:auto;display:block}
+.caliper-svg{min-height:520px}
+#stageCard:fullscreen{width:100vw;height:100vh;background:#f8fbfe;padding:24px;display:flex;flex-direction:column}
+#stageCard:fullscreen .stage-head{flex:none}
+#stageCard:fullscreen .caliper-svg{flex:1;min-height:0;width:100%}
+.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.field label{display:block;font-size:12.5px;color:var(--ink2);margin-bottom:3px}
+.field output{float:right;font-family:Georgia,serif;color:var(--orange);font-weight:700}
+.field input{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:8px;font-size:14px;background:#fff;color:var(--ink)}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{padding:8px 10px;border:1px solid var(--line);background:#f4f7fb;border-radius:9px;color:var(--ink2);font-size:12.5px;font-weight:700;cursor:pointer}
+.seg button.active{background:var(--blue);border-color:var(--blue);color:#fff}
+.digital{background:#16263a;color:#fff;border-radius:16px;padding:18px 16px;text-align:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.digital .label{font-size:12px;color:#b9c9d8;letter-spacing:.12em}
+.digital .time{font-family:Georgia,serif;font-size:clamp(36px,4.6vw,50px);font-weight:800;letter-spacing:.02em;margin-top:4px}
+.read-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.read-grid div{background:#f7f9fc;border:1px solid #edf2f8;border-radius:10px;padding:9px 10px}
+.read-grid span{display:block;font-size:11px;color:#93a1b1}
+.read-grid b{font-family:Georgia,serif;font-size:14px;color:#2a4057}
+.rule-box{background:#f6f9fc;border:1px solid #edf2f8;border-radius:12px;padding:10px 12px}
+.rule-title{font-size:12px;color:#93a1b1;margin-bottom:4px}
+.rule-formula{font-family:Georgia,serif;font-size:14px;font-weight:700;color:#26364d}
+.rule-live{margin-top:5px;font-family:Georgia,serif;font-size:13px;color:var(--blue)}
+.note{font-size:12.5px;color:var(--ink2);background:#f6f9fc;border-radius:10px;padding:10px 12px;margin-top:10px}
+.principle{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:16px}
+.principle .card{padding:15px}
+.principle h3{font-size:14px;margin-bottom:7px}
+.principle p{font-size:12.5px;color:var(--ink2)}
+.principle .eq{margin-top:8px;padding:8px 9px;border-radius:9px;background:#fbf8f3;border:1px solid #f0dfd2;text-align:center;font-family:Georgia,serif;color:#263b50;font-size:13px}
+@media(max-width:1080px){.grid{grid-template-columns:1fr}.principle{grid-template-columns:1fr 1fr}}
+@media(max-width:640px){.controls,.principle{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>游标卡尺使用与读数 · 交互动画</h1>
+    <p>大画面展示主尺、游标尺、测量爪和被测物体；可切换 10 / 20 / 50 分度，选择主尺毫米数与对齐刻线，观察游标尺哪一条刻线与主尺刻线对齐。</p>
+    <div class="formula-strip">
+      <div class="formula-chip">读数公式：<b>L = 主尺读数 + 游标读数</b></div>
+      <div class="formula-chip">游标读数：<b>对齐格数 × 分度值</b></div>
+      <div class="formula-chip">特点：<b>游标卡尺不估读</b></div>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div class="main-col">
+      <section class="card" id="stageCard">
+        <div class="stage-head">
+          <h2>游标卡尺测量演示</h2>
+          <div class="stage-toolbar">
+            <button class="btn primary" id="btnPlay">演示测量</button>
+            <button class="btn ghost" id="btnRandom">随机测量</button>
+            <button class="btn ghost" id="btnShow">显示读数</button>
+            <button class="btn warn" id="btnReset">闭合复位</button>
+            <button class="btn ghost" id="btnFull">全屏</button>
+            <span class="toolbar-note" id="playState">已暂停</span>
+          </div>
+        </div>
+        <svg id="caliperSvg" class="caliper-svg" viewBox="0 0 1200 760" role="img" aria-label="游标卡尺使用与读数动画">
+          <rect x="0" y="0" width="1200" height="760" fill="#f8fbfe"/>
+          <text x="600" y="48" text-anchor="middle" font-size="21" font-weight="700" fill="#c85a4a">先以 mm 进行读数，1/游标分度是几位小数，结果保留就几位小数。最后再进行单位换算。</text>
+          <g id="caliper"></g>
+          <text x="56" y="718" font-size="13" fill="#5b6b7d" id="stageCaption">红色竖线表示游标尺 0 刻线；红色对齐线表示与主尺正好对齐的游标刻线。</text>
+        </svg>
+      </section>
+    </div>
+
+    <aside class="card" style="display:grid;gap:12px">
+      <div id="resultPanel" hidden>
+        <div class="digital">
+          <div class="label">当前测量结果</div>
+          <div class="time" id="digTime">0.00 mm</div>
+        </div>
+        <div class="rule-box">
+          <div class="rule-title">读数方法</div>
+          <div class="rule-formula">主尺读数（mm） + 对齐数字 × 1/游标分度 = 读数</div>
+          <div class="rule-live" id="ruleLive">0 mm + 0 × 1/10 = 0.0 mm</div>
+        </div>
+        <div class="read-grid">
+          <div><span>主尺读数</span><b id="readMain">0 mm</b></div>
+          <div><span>对齐刻线</span><b id="readIndex">0 格</b></div>
+          <div><span>游标读数</span><b id="readVernier">0.00 mm</b></div>
+          <div><span>分度值</span><b id="readDiv">0.10 mm</b></div>
+        </div>
+      </div>
+      <div class="note" id="readNote">先看游标尺 0 刻线左侧最近的主尺毫米数，再找游标尺与主尺对齐的刻线；总读数为主尺读数加对齐格数乘分度值。</div>
+
+      <h2>教师可调参数</h2>
+      <div class="controls">
+        <div class="field" style="grid-column:1/-1">
+          <label>游标分度</label>
+          <div class="seg" id="nSeg">
+            <button type="button" data-n="10" class="active">10 分度 · 0.10 mm</button>
+            <button type="button" data-n="20">20 分度 · 0.05 mm</button>
+            <button type="button" data-n="50">50 分度 · 0.02 mm</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>主尺读数 <output id="mainOut">0 mm</output></label>
+          <input id="mainRead" type="number" min="0" max="50" step="1" value="0">
+        </div>
+        <div class="field">
+          <label>对齐游标刻线 <output id="indexOut">0 格</output></label>
+          <input id="vernierIndex" type="number" min="0" max="9" step="1" value="0">
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <section class="principle">
+    <div class="card">
+      <h3>1. 确定分度值</h3>
+      <p>N 分度游标卡尺的分度值为 1/N mm：10 分度为 0.10 mm，20 分度为 0.05 mm，50 分度为 0.02 mm。</p>
+      <div class="eq">分度值 = 1 / N</div>
+    </div>
+    <div class="card">
+      <h3>2. 读主尺</h3>
+      <p>以游标尺 0 刻线为准，读它左侧最近的主尺毫米刻度，这部分就是主尺读数。</p>
+      <div class="eq">主尺读数：mm 整数</div>
+    </div>
+    <div class="card">
+      <h3>3. 读游标尺</h3>
+      <p>找到与主尺刻线对齐的那条游标刻线，格数乘以分度值，得到不足 1 mm 的部分。</p>
+      <div class="eq">游标读数 = k × 分度值</div>
+    </div>
+    <div class="card">
+      <h3>4. 合成读数</h3>
+      <p>主尺读数与游标读数相加即为被测长度；游标卡尺依靠刻线对齐读数，不再进行估读。</p>
+      <div class="eq">L = 主尺 + 游标</div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id);};
+var OPTIONS={
+  10:{lc:0.10,precision:1},
+  20:{lc:0.05,precision:2},
+  50:{lc:0.02,precision:2}
+};
+var P={n:10,m:0,k:0};
+var state={current:0,target:0,running:false,last:0,raf:null,speed:9,revealed:false};
+
+var X0=120,Y=300,PX=14,MAIN_MAX=60;
+function num(id){return parseFloat($(id).value)||0;}
+function targetMM(){return P.m+P.k/P.n;}
+function option(){return OPTIONS[P.n];}
+function fmt(mm){return mm.toFixed(option().precision);}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+
+function renderMainScale(){
+  var html="";
+  var right=X0+MAIN_MAX*PX;
+  var Y0=286;
+  html+='<line x1="'+X0+'" y1="'+Y0+'" x2="'+right+'" y2="'+Y0+'" stroke="#26364d" stroke-width="2"/>';
+  for(var mm=0;mm<=MAIN_MAX;mm++){
+    var x=X0+mm*PX;
+    var major=mm%10===0;
+    var medium=mm%5===0;
+    var y2=Y0-(major?34:(medium?26:16));
+    html+='<line x1="'+x+'" y1="'+Y0+'" x2="'+x+'" y2="'+y2+'" stroke="#26364d" stroke-width="'+(major?2.6:1.3)+'"/>';
+    if(major){
+      html+='<text x="'+x+'" y="'+(Y0-42)+'" text-anchor="middle" font-size="17" font-weight="700" fill="#26364d">'+mm+'</text>';
+    }
+  }
+  html+='<text x="'+(right+18)+'" y="'+(Y0-18)+'" font-size="15" fill="#5b6b7d">主尺/mm</text>';
+  return html;
+}
+
+function renderCaliper(){
+  var x=X0+state.current*PX;
+  var vPx=(P.n-1)/P.n*PX;
+  var vWidth=(P.n-1)*vPx;
+  var html=renderMainScale();
+
+  // 被测物体
+  var objW=Math.max(0,x-X0);
+  if(objW>2){
+    html+='<rect x="'+X0+'" y="438" width="'+objW+'" height="58" rx="6" fill="#f6d9a6" stroke="#d9a94f" stroke-width="2"/>';
+    html+='<text x="'+(X0+objW/2)+'" y="473" text-anchor="middle" font-size="16" font-weight="700" fill="#7a5310">被测物体</text>';
+  }
+
+  // 固定测量爪
+  html+='<rect x="'+(X0-30)+'" y="168" width="26" height="118" rx="5" fill="#7d93a6"/>';
+  html+='<rect x="'+(X0-30)+'" y="402" width="26" height="128" rx="5" fill="#7d93a6"/>';
+  html+='<text x="'+(X0-17)+'" y="156" text-anchor="middle" font-size="13" fill="#5b6b7d">固定爪</text>';
+
+  // 活动测量爪与滑块
+  html+='<rect x="'+(x-4)+'" y="168" width="26" height="118" rx="5" fill="#5f7890"/>';
+  html+='<rect x="'+(x-4)+'" y="402" width="26" height="128" rx="5" fill="#5f7890"/>';
+  html+='<text x="'+(x+9)+'" y="156" text-anchor="middle" font-size="13" fill="#5b6b7d">活动爪</text>';
+
+  // 游标尺底板
+  var blockX=x-28, blockW=vWidth+56;
+  var Y0=286;
+  html+='<rect x="'+blockX+'" y="'+Y0+'" width="'+blockW+'" height="64" rx="7" fill="#eef4f8" stroke="#b9c9d8" stroke-width="2"/>';
+  html+='<text x="'+(blockX+blockW+10)+'" y="'+(Y0+36)+'" font-size="15" fill="#5b6b7d">游标尺</text>';
+
+  // 游标刻线
+  for(var k=0;k<P.n;k++){
+    var vx=x+k*vPx;
+    var major=k%5===0||k===0;
+    var y2=Y0+(major?30:20);
+    var stroke=k===P.k?"#c85a4a":"#5b6b7d";
+    var sw=k===P.k?3:1.4;
+    html+='<line x1="'+vx+'" y1="'+Y0+'" x2="'+vx+'" y2="'+y2+'" stroke="'+stroke+'" stroke-width="'+sw+'"/>';
+    if(major){
+      html+='<text x="'+vx+'" y="'+(Y0+52)+'" text-anchor="middle" font-size="13" font-weight="700" fill="'+(k===P.k?"#c85a4a":"#26364d")+'">'+k+'</text>';
+    }
+  }
+
+  // 游标尺 0 刻线
+  html+='<line x1="'+x+'" y1="248" x2="'+x+'" y2="'+(Y0+58)+'" stroke="#c85a4a" stroke-width="2.4" stroke-dasharray="7 6"/>';
+  html+='<text x="'+x+'" y="232" text-anchor="middle" font-size="14" font-weight="700" fill="#c85a4a">游标 0 刻线</text>';
+
+  // 对齐刻线高亮
+  var alignX=x+P.k*vPx;
+  html+='<line x1="'+alignX+'" y1="252" x2="'+alignX+'" y2="'+(Y0+58)+'" stroke="#c85a4a" stroke-width="2" opacity="0.75"/>';
+  html+='<circle cx="'+alignX+'" cy="252" r="6" fill="#c85a4a"/>';
+  html+='<text x="'+alignX+'" y="224" text-anchor="middle" font-size="14" font-weight="700" fill="#c85a4a">第 '+P.k+' 条对齐</text>';
+
+  $("caliper").innerHTML=html;
+}
+
+function renderReadout(){
+  var opt=option();
+  var vernier=P.k*opt.lc;
+  var total=P.m+vernier;
+  $("digTime").textContent=fmt(total)+" mm";
+  $("readMain").textContent=P.m+" mm";
+  $("readIndex").textContent=P.k+" 格";
+  $("readVernier").textContent=fmt(vernier)+" mm";
+  $("readDiv").textContent=opt.lc.toFixed(2)+" mm";
+  $("ruleLive").textContent=P.m+" mm + "+P.k+" × 1/"+P.n+" = "+fmt(total)+" mm";
+  $("mainOut").textContent=P.m+" mm";
+  $("indexOut").textContent=P.k+" 格";
+  $("vernierIndex").max=P.n-1;
+}
+
+function setResult(show){
+  state.revealed=show;
+  $("resultPanel").hidden=!show;
+  $("btnShow").textContent=show?"隐藏读数":"显示读数";
+}
+function render(){renderCaliper();renderReadout();}
+
+function tick(ts){
+  if(!state.running) return;
+  if(!state.last) state.last=ts;
+  var dt=Math.min((ts-state.last)/1000,0.05);
+  state.last=ts;
+  var diff=state.target-state.current;
+  if(Math.abs(diff)<=0.02){
+    state.current=state.target;
+    state.running=false;
+  }else{
+    state.current+=Math.sign(diff)*Math.min(Math.abs(diff),state.speed*dt);
+  }
+  render();
+  if(state.running) state.raf=requestAnimationFrame(tick);
+}
+function start(){
+  state.running=true;state.last=0;
+  if(state.raf) cancelAnimationFrame(state.raf);
+  state.raf=requestAnimationFrame(tick);
+}
+function pause(){
+  state.running=false;
+  if(state.raf) cancelAnimationFrame(state.raf);
+  render();
+}
+function readParams(){
+  P.m=Math.round(clamp(num("mainRead"),0,50));
+  P.k=Math.round(clamp(num("vernierIndex"),0,P.n-1));
+  state.target=targetMM();
+  if(!state.running) state.current=state.target;
+}
+function afterParam(){readParams();setResult(false);render();if(state.running)start();}
+
+$("mainRead").addEventListener("input",afterParam);
+$("vernierIndex").addEventListener("input",afterParam);
+
+document.querySelectorAll("#nSeg button").forEach(function(btn){
+  btn.addEventListener("click",function(){
+    P.n=parseInt(btn.dataset.n,10);
+    document.querySelectorAll("#nSeg button").forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+    P.k=clamp(P.k,0,P.n-1);
+    $("vernierIndex").value=P.k;
+    afterParam();
+  });
+});
+
+$("btnPlay").addEventListener("click",function(){
+  if(state.running){pause();}else{start();}
+  $("btnPlay").textContent=state.running?"暂停":"演示测量";
+});
+$("btnRandom").addEventListener("click",function(){
+  P.m=Math.floor(Math.random()*41);
+  P.k=Math.floor(Math.random()*P.n);
+  $("mainRead").value=P.m;
+  $("vernierIndex").value=P.k;
+  readParams();
+  setResult(false);
+  render();
+  start();
+  $("btnPlay").textContent="暂停";
+});
+$("btnShow").addEventListener("click",function(){
+  setResult(!state.revealed);
+});
+$("btnReset").addEventListener("click",function(){
+  state.running=false;
+  P.m=0;P.k=0;
+  $("mainRead").value=0;
+  $("vernierIndex").value=0;
+  state.current=0;
+  state.target=0;
+  setResult(false);
+  $("btnPlay").textContent="演示测量";
+  render();
+});
+$("btnFull").addEventListener("click",function(){
+  if(!document.fullscreenElement){
+    $("stageCard").requestFullscreen();
+  }else{
+    document.exitFullscreen();
+  }
+});
+document.addEventListener("fullscreenchange",function(){
+  $("btnFull").textContent=document.fullscreenElement?"退出全屏":"全屏";
+});
+
+render();
+})();
+</script>
+</body>
+</html>
