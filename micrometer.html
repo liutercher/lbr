@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>螺旋测微器使用与读数 · 交互动画</title>
+<style>
+:root{
+  --ink:#1f2d3d;--ink2:#5b6b7d;--line:#d8e2ec;--bg:#eef3f8;--card:#fff;
+  --blue:#2f6fb0;--orange:#e08a3c;--green:#2f8f5b;--red:#c85a4a;--purple:#7a5fc0;
+  --shadow:0 6px 22px rgba(30,60,90,.12);--radius:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Microsoft YaHei","PingFang SC","Noto Sans SC",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.65;padding:18px}
+.wrap{max-width:1320px;margin:0 auto}
+header{margin-bottom:14px}
+header h1{font-size:25px;font-weight:800;letter-spacing:-.01em}
+header p{color:var(--ink2);font-size:13px;margin-top:5px;max-width:980px}
+.formula-strip{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.formula-chip{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:13px;box-shadow:var(--shadow)}
+.formula-chip b{color:var(--blue)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}
+.main-col{display:grid;gap:16px;min-width:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+.card h2{font-size:15px;margin-bottom:10px}
+.stage-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.stage-head h2{margin-bottom:0}
+.stage-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.toolbar-note{font-size:12px;color:var(--ink2);white-space:nowrap}
+.btn{padding:10px 13px;border:none;border-radius:9px;font-size:14px;font-weight:700;cursor:pointer}
+.btn.primary{background:var(--blue);color:#fff}
+.btn.ghost{background:#e7eef5;color:var(--ink)}
+.btn.warn{background:#fff4ec;color:#a83918;border:1px solid #f0d3c4}
+svg{width:100%;height:auto;display:block}
+.mic-svg{min-height:560px}
+#stageCard:fullscreen{width:100vw;height:100vh;background:#f8fbfe;padding:24px;display:flex;flex-direction:column}
+#stageCard:fullscreen .stage-head{flex:none}
+#stageCard:fullscreen .mic-svg{flex:1;min-height:0;width:100%}
+.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.field label{display:block;font-size:12.5px;color:var(--ink2);margin-bottom:3px}
+.field output{float:right;font-family:Georgia,serif;color:var(--orange);font-weight:700}
+.field input{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:8px;font-size:14px;background:#fff;color:var(--ink)}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{padding:8px 10px;border:1px solid var(--line);background:#f4f7fb;border-radius:9px;color:var(--ink2);font-size:12.5px;font-weight:700;cursor:pointer}
+.seg button.active{background:var(--blue);border-color:var(--blue);color:#fff}
+.digital{background:#16263a;color:#fff;border-radius:16px;padding:18px 16px;text-align:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.digital .label{font-size:12px;color:#b9c9d8;letter-spacing:.12em}
+.digital .time{font-family:Georgia,serif;font-size:clamp(34px,4.2vw,48px);font-weight:800;letter-spacing:.02em;margin-top:4px}
+.read-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.read-grid div{background:#f7f9fc;border:1px solid #edf2f8;border-radius:10px;padding:9px 10px}
+.read-grid span{display:block;font-size:11px;color:#93a1b1}
+.read-grid b{font-family:Georgia,serif;font-size:14px;color:#2a4057}
+.rule-box{background:#f6f9fc;border:1px solid #edf2f8;border-radius:12px;padding:10px 12px}
+.rule-title{font-size:12px;color:#93a1b1;margin-bottom:4px}
+.rule-formula{font-family:Georgia,serif;font-size:14px;font-weight:700;color:#26364d}
+.rule-live{margin-top:5px;font-family:Georgia,serif;font-size:13px;color:var(--blue)}
+.note{font-size:12.5px;color:var(--ink2);background:#f6f9fc;border-radius:10px;padding:10px 12px;margin-top:10px}
+.principle{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:16px}
+.principle .card{padding:15px}
+.principle h3{font-size:14px;margin-bottom:7px}
+.principle p{font-size:12.5px;color:var(--ink2)}
+.principle .eq{margin-top:8px;padding:8px 9px;border-radius:9px;background:#fbf8f3;border:1px solid #f0dfd2;text-align:center;font-family:Georgia,serif;color:#263b50;font-size:13px}
+@media(max-width:1080px){.grid{grid-template-columns:1fr}.principle{grid-template-columns:1fr 1fr}}
+@media(max-width:640px){.controls,.principle{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>螺旋测微器使用与读数 · 交互动画</h1>
+    <p>大画面展示测砧、测微螺杆、固定刻度、可动刻度和被测物体；可调固定毫米数、半毫米线是否露出与可动刻度格数，观察读数的组成。</p>
+    <div class="formula-strip">
+      <div class="formula-chip">读数公式：<b>L = 固定刻度 + 可动刻度读数</b></div>
+      <div class="formula-chip">可动刻度：<b>格数 × 0.01 mm</b></div>
+      <div class="formula-chip">特点：<b>需要估读一位，结果保留到 0.001 mm</b></div>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div class="main-col">
+      <section class="card" id="stageCard">
+        <div class="stage-head">
+          <h2>螺旋测微器测量演示</h2>
+          <div class="stage-toolbar">
+            <button class="btn primary" id="btnPlay">演示测量</button>
+            <button class="btn ghost" id="btnRandom">随机测量</button>
+            <button class="btn ghost" id="btnShow">显示读数</button>
+            <button class="btn warn" id="btnReset">闭合复位</button>
+            <button class="btn ghost" id="btnFull">全屏</button>
+            <span class="toolbar-note" id="playState">已暂停</span>
+          </div>
+        </div>
+        <svg id="micSvg" class="mic-svg" viewBox="0 0 1200 760" role="img" aria-label="螺旋测微器使用与读数动画">
+          <rect x="0" y="0" width="1200" height="760" fill="#f8fbfe"/>
+          <g id="mic"></g>
+          <text x="56" y="720" font-size="13" fill="#5b6b7d" id="stageCaption">中间横线为读数基准线；右侧可动刻度与基准线对齐的格数，乘 0.01 mm 即为不足 0.5 mm 的部分。</text>
+        </svg>
+      </section>
+    </div>
+
+    <aside class="card" style="display:grid;gap:12px">
+      <div id="resultPanel" hidden>
+        <div class="digital">
+          <div class="label">当前测量结果</div>
+          <div class="time" id="digTime">0.000 mm</div>
+        </div>
+        <div class="rule-box">
+          <div class="rule-title">读数方法</div>
+          <div class="rule-formula">固定刻度读数（mm） + 可动刻度格数 × 0.01 mm = 读数</div>
+          <div class="rule-live" id="ruleLive">0.0 mm + 0 × 0.01 = 0.000 mm</div>
+        </div>
+        <div class="read-grid">
+          <div><span>固定刻度</span><b id="readFixed">0.0 mm</b></div>
+          <div><span>半毫米线</span><b id="readHalf">未露出</b></div>
+          <div><span>可动刻度</span><b id="readThimble">0 格</b></div>
+          <div><span>可动读数</span><b id="readThimbleMM">0.000 mm</b></div>
+        </div>
+      </div>
+      <div class="note" id="readNote">先看固定刻度露出的整毫米数；若半毫米线已经露出，再加 0.5 mm；然后读可动刻度与基准线对齐的格数，并估读不足一格的部分。</div>
+
+      <h2>教师可调参数</h2>
+      <div class="controls">
+        <div class="field">
+          <label>固定整毫米数 <output id="fixedOut">0 mm</output></label>
+          <input id="fixedRead" type="number" min="0" max="25" step="1" value="0">
+        </div>
+        <div class="field">
+          <label>半毫米线</label>
+          <div class="seg" id="halfSeg">
+            <button type="button" data-half="0" class="active">未露出</button>
+            <button type="button" data-half="1">已露出 +0.5</button>
+          </div>
+        </div>
+        <div class="field" style="grid-column:1/-1">
+          <label>可动刻度格数 <output id="thimbleOut">0 格</output></label>
+          <input id="thimbleRead" type="number" min="0" max="49" step="1" value="0">
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <section class="principle">
+    <div class="card">
+      <h3>1. 读固定刻度</h3>
+      <p>观察固定刻度上测微螺杆边缘左侧露出的整毫米数；注意半毫米线是否已经露出。</p>
+      <div class="eq">固定刻度 = 整毫米数 + 0.5 mm</div>
+    </div>
+    <div class="card">
+      <h3>2. 读可动刻度</h3>
+      <p>以水平基准线为准，读出可动刻度对齐的格数；不足一格时按比例估读一位。</p>
+      <div class="eq">可动读数 = 格数 × 0.01 mm</div>
+    </div>
+    <div class="card">
+      <h3>3. 合成总读数</h3>
+      <p>固定刻度与可动刻度相加，得到被测物体长度；螺旋测微器需要估读。</p>
+      <div class="eq">L = 固定刻度 + 可动读数</div>
+    </div>
+    <div class="card">
+      <h3>4. 单位换算</h3>
+      <p>课堂上先以 mm 读数；若题目要求 cm 或 m，再按长度单位进率进行换算。</p>
+      <div class="eq">1 mm = 0.1 cm = 0.001 m</div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id);};
+var P={f:0,half:0,t:0};
+var state={current:0,target:0,running:false,last:0,raf:null,speed:9,revealed:false};
+
+function num(id){return parseFloat($(id).value)||0;}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+function fixedMM(){return P.f + P.half*0.5;}
+function thimbleMM(){return P.t*0.01;}
+function totalMM(){return fixedMM()+thimbleMM();}
+function fmt3(v){return v.toFixed(3);}
+
+/* 总体仪器：顶部缩小示意，放大读数区留给主画面 */
+function renderInstrument(){
+  var html="";
+  var L=state.current;
+  var objW=clamp(L*22,14,80);
+  var leftX=120, rightX=leftX+objW;
+  var cy=112;
+
+  // C 形框架（缩小）
+  html+='<path d="M170 84 L70 84 Q40 84 40 112 L40 148 Q40 178 70 178 L170 178" fill="none" stroke="#7d93a6" stroke-width="18" stroke-linecap="round"/>';
+  html+='<text x="70" y="196" text-anchor="middle" font-size="12" fill="#5b6b7d">框架</text>';
+
+  // 测砧
+  html+='<rect x="92" y="96" width="26" height="44" rx="5" fill="#7d93a6"/>';
+  html+='<text x="105" y="88" text-anchor="middle" font-size="12" fill="#5b6b7d">测砧</text>';
+
+  // 被测物体
+  html+='<rect x="'+(leftX+26)+'" y="102" width="'+Math.max(10,objW-26)+'" height="32" rx="5" fill="#f6d9a6" stroke="#d9a94f" stroke-width="2"/>';
+  html+='<text x="'+(leftX+26+Math.max(10,objW-26)/2)+'" y="123" text-anchor="middle" font-size="13" font-weight="700" fill="#7a5310">被测物体</text>';
+
+  // 测微螺杆
+  html+='<rect x="'+rightX+'" y="106" width="70" height="24" rx="6" fill="#5f7890"/>';
+  html+='<text x="'+(rightX+35)+'" y="98" text-anchor="middle" font-size="12" fill="#5b6b7d">测微螺杆</text>';
+
+  // 固定套筒
+  html+='<rect x="'+(rightX+62)+'" y="90" width="150" height="52" rx="8" fill="#eef4f8" stroke="#b9c9d8" stroke-width="2"/>';
+  html+='<text x="'+(rightX+137)+'" y="82" text-anchor="middle" font-size="12" fill="#5b6b7d">固定套筒</text>';
+
+  // 可动刻度筒
+  var thimbleX=rightX+220;
+  html+='<rect x="'+thimbleX+'" y="78" width="150" height="76" rx="14" fill="#9fb4c6" stroke="#63798c" stroke-width="2"/>';
+  html+='<rect x="'+(thimbleX+122)+'" y="70" width="32" height="92" rx="10" fill="#5f7890"/>';
+  html+='<text x="'+(thimbleX+75)+'" y="72" text-anchor="middle" font-size="12" fill="#5b6b7d">可动刻度筒</text>';
+
+  // 基准线
+  html+='<line x1="'+(rightX+62)+'" y1="'+cy+'" x2="'+(thimbleX+138)+'" y2="'+cy+'" stroke="#26364d" stroke-width="1.8" stroke-dasharray="7 5"/>';
+  return html;
+}
+
+/* 放大读数区：参照实物照片，左侧固定套筒，右侧可动刻度筒 */
+function renderScaleZoom(){
+  var html="";
+  var baseY=455, boxX=90, boxRight=1110, thimbleRight=1110, boxY=205, boxH=500;
+  var fixedX=140, mmStep=46;
+  var edgeMMX=clamp(fixedX+P.f*mmStep+(P.half?mmStep/2:0),boxX+40,boxRight-260);
+  var thimbleLeft=edgeMMX;
+
+  // 放大区标题
+  html+='<text x="100" y="194" font-size="18" font-weight="700" fill="#26364d">放大读数区</text>';
+
+  // 固定套筒底板（右侧随后被可动刻度筒遮挡）
+  html+='<rect x="'+boxX+'" y="'+boxY+'" width="'+(boxRight-boxX)+'" height="'+boxH+'" fill="#fff" stroke="#26364d" stroke-width="2"/>';
+  html+='<line x1="'+boxX+'" y1="'+baseY+'" x2="'+boxRight+'" y2="'+baseY+'" stroke="#26364d" stroke-width="2"/>';
+
+  // 固定刻度：整毫米线在基准线上方，半毫米线在下方
+  var maxShow=Math.max(P.f+P.half,8);
+  for(var mm=0;mm<=maxShow;mm++){
+    var x=fixedX+mm*mmStep;
+    if(x>edgeMMX+8) break;
+    var visible=x<=edgeMMX+1;
+    var lineColor=visible?"#26364d":"#c3cfda";
+    var labelColor=visible?"#26364d":"#c3cfda";
+    html+='<line x1="'+x+'" y1="'+baseY+'" x2="'+x+'" y2="'+(baseY-62)+'" stroke="'+lineColor+'" stroke-width="2.4"/>';
+    if(mm%2===0 || visible){
+      html+='<text x="'+x+'" y="'+(baseY-74)+'" text-anchor="middle" font-size="19" font-weight="700" fill="'+labelColor+'">'+mm+'</text>';
+    }
+    var hx=x+mmStep/2;
+    if(hx<edgeMMX+8){
+      var halfVisible = mm < P.f || (mm===P.f && P.half===1);
+      var halfColor=halfVisible?"#26364d":"#c3cfda";
+      html+='<line x1="'+hx+'" y1="'+baseY+'" x2="'+hx+'" y2="'+(baseY+48)+'" stroke="'+halfColor+'" stroke-width="'+(halfVisible?2:1.2)+'"/>';
+      if(halfVisible && mm===P.f && P.half===1){
+        html+='<text x="'+hx+'" y="'+(baseY+72)+'" text-anchor="middle" font-size="16" font-weight="700" fill="#c85a4a">0.5</text>';
+      }
+    }
+  }
+
+  // 固定套筒上的筒边缘位置
+  html+='<line x1="'+edgeMMX+'" y1="'+boxY+'" x2="'+edgeMMX+'" y2="'+(boxY+boxH)+'" stroke="#c85a4a" stroke-width="2.6"/>';
+
+  // 右侧可动刻度筒，宽度缩短，纵向放大
+  var thimbleW=thimbleRight-thimbleLeft;
+  html+='<rect x="'+thimbleLeft+'" y="'+boxY+'" width="'+thimbleW+'" height="'+boxH+'" fill="#fff" stroke="#26364d" stroke-width="2"/>';
+  html+='<line x1="'+thimbleLeft+'" y1="'+boxY+'" x2="'+thimbleLeft+'" y2="'+(boxY+boxH)+'" stroke="#26364d" stroke-width="2.4"/>';
+
+  // 可动刻度：纵向排列，所选格数与固定刻度基准线共用同一条水平轴线
+  var top=235, bottom=675;
+  var span=bottom-top;
+  var step=span/49;
+  for(var k=0;k<50;k++){
+    // 0 刻度在下方，向上数字递增；P.t 对准 baseY 轴线
+    var y=baseY-(k-P.t)*step;
+    if(y<boxY+12 || y>boxY+boxH-12) continue;
+    var major=k%5===0;
+    var len=major?110:60;
+    var stroke=k===P.t?"#c85a4a":"#26364d";
+    var sw=k===P.t?3:1.3;
+    html+='<line x1="'+thimbleLeft+'" y1="'+y+'" x2="'+(thimbleLeft+len)+'" y2="'+y+'" stroke="'+stroke+'" stroke-width="'+sw+'"/>';
+    if(major){
+      html+='<text x="'+(thimbleLeft+len+14)+'" y="'+(y+6)+'" font-size="18" font-weight="700" fill="'+(k===P.t?"#c85a4a":"#26364d")+'">'+k+'</text>';
+    }
+  }
+
+  // 固定刻度与可动刻度共用同一条基准轴线
+  var alignY=baseY;
+  html+='<line x1="'+boxX+'" y1="'+baseY+'" x2="'+thimbleRight+'" y2="'+baseY+'" stroke="#26364d" stroke-width="2"/>';
+  html+='<circle cx="'+(thimbleLeft-12)+'" cy="'+alignY+'" r="7" fill="#c85a4a"/>';
+  html+='<text x="'+(thimbleLeft-12)+'" y="'+(alignY-16)+'" text-anchor="middle" font-size="14" font-weight="700" fill="#c85a4a">第 '+P.t+' 格对齐</text>';
+
+  return html;
+}
+
+function renderMic(){
+  $("mic").innerHTML=renderInstrument()+renderScaleZoom();
+}
+
+function renderReadout(){
+  var fixed=fixedMM();
+  var th=thimbleMM();
+  var total=totalMM();
+  $("digTime").textContent=fmt3(total)+" mm";
+  $("readFixed").textContent=fmt3(fixed)+" mm";
+  $("readHalf").textContent=P.half?"已露出 +0.5 mm":"未露出";
+  $("readThimble").textContent=P.t+" 格";
+  $("readThimbleMM").textContent=fmt3(th)+" mm";
+  $("ruleLive").textContent=fmt3(fixed)+" mm + "+P.t+" × 0.01 = "+fmt3(total)+" mm";
+  $("fixedOut").textContent=P.f+" mm";
+  $("thimbleOut").textContent=P.t+" 格";
+}
+
+function setResult(show){
+  state.revealed=show;
+  $("resultPanel").hidden=!show;
+  $("btnShow").textContent=show?"隐藏读数":"显示读数";
+}
+function render(){renderMic();renderReadout();}
+
+function tick(ts){
+  if(!state.running) return;
+  if(!state.last) state.last=ts;
+  var dt=Math.min((ts-state.last)/1000,0.05);
+  state.last=ts;
+  var diff=state.target-state.current;
+  if(Math.abs(diff)<=0.02){
+    state.current=state.target;
+    state.running=false;
+  }else{
+    state.current+=Math.sign(diff)*Math.min(Math.abs(diff),state.speed*dt);
+  }
+  render();
+  if(state.running) state.raf=requestAnimationFrame(tick);
+}
+function start(){
+  state.running=true;state.last=0;
+  if(state.raf) cancelAnimationFrame(state.raf);
+  state.raf=requestAnimationFrame(tick);
+}
+function pause(){
+  state.running=false;
+  if(state.raf) cancelAnimationFrame(state.raf);
+  render();
+}
+function readParams(){
+  P.f=Math.round(clamp(num("fixedRead"),0,25));
+  P.t=Math.round(clamp(num("thimbleRead"),0,49));
+  state.target=totalMM();
+  if(!state.running) state.current=state.target;
+}
+function afterParam(){readParams();setResult(false);render();if(state.running)start();}
+
+$("fixedRead").addEventListener("input",afterParam);
+$("thimbleRead").addEventListener("input",afterParam);
+
+document.querySelectorAll("#halfSeg button").forEach(function(btn){
+  btn.addEventListener("click",function(){
+    P.half=parseInt(btn.dataset.half,10);
+    document.querySelectorAll("#halfSeg button").forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+    afterParam();
+  });
+});
+
+$("btnPlay").addEventListener("click",function(){
+  if(state.running){pause();}else{start();}
+  $("btnPlay").textContent=state.running?"暂停":"演示测量";
+});
+$("btnRandom").addEventListener("click",function(){
+  P.f=Math.floor(Math.random()*21);
+  P.half=Math.random()<0.5?0:1;
+  P.t=Math.floor(Math.random()*50);
+  $("fixedRead").value=P.f;
+  $("thimbleRead").value=P.t;
+  document.querySelectorAll("#halfSeg button").forEach(b=>b.classList.toggle("active",parseInt(b.dataset.half,10)===P.half));
+  readParams();
+  setResult(false);
+  render();
+  start();
+  $("btnPlay").textContent="暂停";
+});
+$("btnShow").addEventListener("click",function(){
+  setResult(!state.revealed);
+});
+$("btnReset").addEventListener("click",function(){
+  state.running=false;
+  P.f=0;P.half=0;P.t=0;
+  $("fixedRead").value=0;
+  $("thimbleRead").value=0;
+  document.querySelectorAll("#halfSeg button").forEach(b=>b.classList.toggle("active",parseInt(b.dataset.half,10)===0));
+  state.current=0;
+  state.target=0;
+  setResult(false);
+  $("btnPlay").textContent="演示测量";
+  render();
+});
+$("btnFull").addEventListener("click",function(){
+  if(!document.fullscreenElement){
+    $("stageCard").requestFullscreen();
+  }else{
+    document.exitFullscreen();
+  }
+});
+document.addEventListener("fullscreenchange",function(){
+  $("btnFull").textContent=document.fullscreenElement?"退出全屏":"全屏";
+});
+
+render();
+})();
+</script>
+</body>
+</html>
