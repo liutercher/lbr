@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>波的形成过程 · 交互动画</title>
+<style>
+:root{
+  --ink:#1f2d3d;--ink2:#5b6b7d;--line:#d8e2ec;--bg:#eef3f8;--card:#fff;
+  --blue:#2f6fb0;--orange:#e08a3c;--green:#2f8f5b;--red:#c85a4a;--purple:#7a5fc0;
+  --shadow:0 6px 22px rgba(30,60,90,.12);--radius:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Microsoft YaHei","PingFang SC","Noto Sans SC",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.65;padding:18px;font-size:14px}
+.wrap{max-width:1420px;margin:0 auto}
+header{margin-bottom:14px}
+header h1{font-size:28px;font-weight:800;letter-spacing:-.01em}
+header p{color:var(--ink2);font-size:14px;margin-top:5px;max-width:1040px}
+.formula-strip{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.formula-chip{background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px 15px;font-size:14px;box-shadow:var(--shadow)}
+.formula-chip b{color:var(--blue)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:16px;align-items:start}
+.main-col{display:grid;gap:16px;min-width:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px}
+.card h2{font-size:17px;margin-bottom:10px}
+.stage-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.stage-head h2{margin-bottom:0}
+.stage-toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.view-tabs{display:flex;gap:6px;padding:4px;background:#eef3f8;border-radius:10px}
+.view-btn{border:none;background:transparent;color:#5b6b7d;padding:8px 13px;border-radius:8px;font-size:13.5px;font-weight:700;cursor:pointer}
+.view-btn.is-active{background:#2f6fb0;color:#fff;box-shadow:0 4px 10px rgba(47,111,176,.22)}
+.toolbar-note{font-size:13px;color:var(--ink2);white-space:nowrap}
+.btn{padding:11px 16px;border:none;border-radius:9px;font-size:15px;font-weight:700;cursor:pointer}
+.btn.primary{background:var(--blue);color:#fff}
+.btn.ghost{background:#e7eef5;color:var(--ink)}
+.btn.warn{background:#fff4ec;color:#a83918;border:1px solid #f0d3c4}
+svg{width:100%;height:auto;display:block}
+.wave-svg{min-height:800px}
+#stageCard:fullscreen{width:100vw;height:100vh;background:#f8fbfe;padding:24px;display:flex;flex-direction:column}
+#stageCard:fullscreen .stage-head{flex:none}
+#stageCard:fullscreen .wave-svg{flex:1;min-height:0;width:100%}
+.controls{display:grid;gap:14px}
+.field label{display:block;font-size:14px;color:var(--ink2);margin-bottom:3px}
+.field output{float:right;font-family:Georgia,serif;color:var(--orange);font-weight:700}
+.field input[type=range]{width:100%;accent-color:var(--blue)}
+.field input[type=number]{flex:1;min-width:0;padding:10px 11px;border:1px solid #d8e2ec;border-radius:9px;font-size:14px;color:#2a3d55}
+.input-row{display:flex;gap:8px;align-items:center}
+.mark-msg{font-size:12.5px;color:#a83918;min-height:18px;margin-top:4px}
+.field small{display:block;color:#93a1b1;font-size:12px;margin-top:2px}
+.live{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.live div{background:#f7f9fc;border:1px solid #edf2f8;border-radius:10px;padding:11px 12px}
+.live span{display:block;font-size:12px;color:#93a1b1}
+.live b{font-family:Georgia,serif;font-size:16px;color:#2a4057}
+.note{font-size:14px;color:var(--ink2);background:#f6f9fc;border-radius:10px;padding:11px 13px;margin-top:10px}
+.principle{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:16px}
+.principle .card{padding:16px}
+.principle h3{font-size:15px;margin-bottom:7px}
+.principle p{font-size:13.5px;color:var(--ink2)}
+.principle .eq{margin-top:8px;padding:9px 10px;border-radius:9px;background:#fbf8f3;border:1px solid #f0dfd2;text-align:center;font-family:Georgia,serif;color:#263b50;font-size:14px}
+@media(max-width:1080px){.grid{grid-template-columns:1fr}.principle{grid-template-columns:1fr 1fr}}
+@media(max-width:640px){.principle{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>波的形成过程 · 交互动画</h1>
+    <p>观察波源依次带动相邻质点：质点只在平衡位置附近上下振动，振动形式可沿水平方向向左或向右传播，逐步形成横波波形。</p>
+    <div class="formula-strip">
+      <div class="formula-chip">波速：<b>v = λ / T</b></div>
+      <div class="formula-chip">传播内容：<b>振动形式、能量和信息</b></div>
+      <div class="formula-chip">质点特点：<b>不随波迁移</b></div>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div class="main-col">
+      <section class="card" id="stageCard">
+        <div class="stage-head">
+          <h2 id="stageTitle">横波形成演示</h2>
+          <div class="stage-toolbar">
+            <div class="view-tabs">
+              <button class="view-btn is-active" id="btnTransverse" type="button">横波</button>
+              <button class="view-btn" id="btnLongitudinal" type="button">纵波</button>
+            </div>
+            <div class="view-tabs" id="dirTabs">
+              <button class="view-btn is-active" id="btnDirRight" type="button">向右传播</button>
+              <button class="view-btn" id="btnDirLeft" type="button">向左传播</button>
+            </div>
+            <button class="btn primary" id="btnPlay">播放</button>
+            <button class="btn warn" id="btnReset">复位</button>
+            <button class="btn ghost" id="btnFull">全屏</button>
+            <span class="toolbar-note" id="playState">已暂停</span>
+          </div>
+        </div>
+        <svg id="waveSvg" class="wave-svg" viewBox="0 0 1200 720" role="img" aria-label="波的形成过程动画">
+          <rect x="0" y="0" width="1200" height="720" fill="#f8fbfe"/>
+          <g id="wave" transform="translate(600,360) scale(1.12) translate(-600,-360)"></g>
+          <text x="56" y="694" font-size="15" fill="#5b6b7d" id="stageCaption">红色为波源；蓝色为已被带动的质点；灰色为尚未振动的质点。波形向右展开，但每个质点仍在原平衡位置附近上下运动。</text>
+        </svg>
+      </section>
+    </div>
+
+    <aside class="card" style="display:grid;gap:12px">
+      <h2>实时数据</h2>
+      <div class="live">
+        <div><span>振动时间</span><b id="liveTime">0.00 s</b></div>
+        <div><span>波速</span><b id="liveSpeed">—</b></div>
+        <div><span>波长 λ</span><b id="liveLambda">200 px</b></div>
+        <div><span>振幅 A</span><b id="liveAmp">90 px</b></div>
+        <div><span>周期 T</span><b id="livePeriod">2.4 s</b></div>
+        <div><span>已传到质点</span><b id="liveFront">0 个</b></div>
+      </div>
+
+      <h2>教师可调参数</h2>
+      <div class="controls">
+        <div class="field">
+          <label>振幅 A <output id="ampOut">90 px</output></label>
+          <input id="ampInput" type="range" min="20" max="120" step="5" value="90">
+          <small>波源上下振动的最大偏离距离。</small>
+        </div>
+        <div class="field">
+          <label>波速 v <output id="vOut">83.3 格/s</output></label>
+          <input id="vInput" type="range" min="30" max="100" step="1" value="83">
+          <small>振动形式在介质中的传播速度；波长由 λ=vT 自动计算。</small>
+        </div>
+        <div class="field">
+          <label>周期 T <output id="periodOut">2.4 s</output></label>
+          <input id="periodInput" type="range" min="1.5" max="3.0" step="0.1" value="2.4">
+          <small>波源完成一次全振动所用时间；改变周期会按 λ=vT 联动波长。</small>
+        </div>
+        <div class="field">
+          <label>播放速度 <output id="speedOut">1.0×</output></label>
+          <input id="speedInput" type="range" min="0.5" max="2" step="0.1" value="1">
+          <small>只改变动画播放快慢，不改变物理周期。</small>
+        </div>
+        <div class="field">
+          <label>质点横坐标 x <output id="selectedOut">未标注</output></label>
+          <div class="input-row">
+            <input id="xInput" type="number" min="0" max="1040" step="1" placeholder="如 150">
+            <button class="btn primary" id="btnMark" type="button">黄色标注</button>
+          </div>
+          <small>以波源为 x=0，沿波传播方向量度；黄色圆环标注所选质点。</small>
+        </div>
+        <div id="markMsg" class="mark-msg"></div>
+        <label class="field" style="display:flex;align-items:center;gap:8px">
+          <input id="curveToggle" type="checkbox" checked>
+          <span>显示连接各质点的波形曲线</span>
+        </label>
+      </div>
+
+      <div class="note" id="viewNote">观察要点：后一质点总是重复前一质点的运动，并在时间上滞后；波传播的是振动形式和能量，介质质点本身并不随波向右迁移。</div>
+    </aside>
+  </div>
+
+  <section class="principle">
+    <div class="card">
+      <h3>1. 波源起振</h3>
+      <p>左端波源在外力作用下上下振动，形成最初的振动动作。</p>
+      <div class="eq">先振动 → 带动相邻质点</div>
+    </div>
+    <div class="card">
+      <h3>2. 依次带动</h3>
+      <p>介质中相邻质点相互作用，后一质点被前一质点带动，运动时间稍晚。</p>
+      <div class="eq">后振动质点滞后于前一质点</div>
+    </div>
+    <div class="card">
+      <h3>3. 形成波形</h3>
+      <p>不同位置的质点依次处于不同振动阶段，连接起来就形成沿传播方向展开的波形。</p>
+      <div class="eq">振动形式沿介质传播</div>
+    </div>
+    <div class="card">
+      <h3>4. 质点不迁移</h3>
+      <p>每个质点只在自己的平衡位置附近振动，不会随波形一起移动。</p>
+      <div class="eq">v = λ / T</div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id);};
+
+// 可调物理参数
+var P={amp:90, lambda:200, v:83.333, period:2.4, speed:1, showCurve:true};
+var state={t:0, running:false, last:0, raf:null, selectedX:null, view:"transverse", dir:1};
+
+// 质点布置：水平平衡位置上均匀排列；x 坐标以波源为 0，沿传播方向量度
+var N=48, x0=80, x1=1120, baseY=380, mediumWidth=x1-x0;
+function v(){return P.v;}
+function xi(i){return x0+(x1-x0)*i/(N-1);}
+// 纵波保持向右；横波可在向右、向左之间切换
+function propDir(){return state.view==="transverse"?state.dir:1;}
+function sourceIndex(){return propDir()>0?0:N-1;}
+function sourceX(){return xi(sourceIndex());}
+function distFromSource(i){return propDir()>0?xi(i)-x0:x1-xi(i);}
+function nearestParticle(xVal){
+  var targetX=sourceX()+propDir()*xVal;
+  var best=0, bestDist=Infinity;
+  for(var i=0;i<N;i++){
+    var d=Math.abs(xi(i)-targetX);
+    if(d<bestDist){bestDist=d;best=i;}
+  }
+  return {i:best, dist:bestDist};
+}
+function disturbed(i){
+  return state.t>=distFromSource(i)/v()-1e-6;
+}
+function phaseAt(i){
+  if(!disturbed(i)) return null;
+  var delay=distFromSource(i)/v();
+  return 2*Math.PI*(state.t-delay)/P.period;
+}
+function yAt(i){
+  if(!disturbed(i)) return 0;
+  return -P.amp*Math.sin(phaseAt(i));
+}
+// 纵向速度：SVG 坐标向下为正，vy>0 表示向下运动，vy<0 表示向上运动
+function vyAt(i){
+  if(!disturbed(i)) return 0;
+  var omega=2*Math.PI/P.period;
+  return -P.amp*omega*Math.cos(phaseAt(i));
+}
+function disturbedCount(){
+  var n=0;
+  for(var i=0;i<N;i++){ if(disturbed(i)) n++; }
+  return n;
+}
+
+// 特殊点：相邻波峰与波峰，或相邻波谷与波谷
+function specialPair(){
+  var crests=[], troughs=[];
+  for(var i=1;i<N-1;i++){
+    if(!disturbed(i-1)||!disturbed(i)||!disturbed(i+1)) continue;
+    var y=yAt(i), yl=yAt(i-1), yr=yAt(i+1);
+    if(y<yl && y<=yr) crests.push(i);
+    if(y>yl && y>=yr) troughs.push(i);
+  }
+  if(crests.length>=2) return {a:crests[0],b:crests[1],kind:"波峰—波峰"};
+  if(troughs.length>=2) return {a:troughs[0],b:troughs[1],kind:"波谷—波谷"};
+  return null;
+}
+
+// 非特殊点：两个不在波峰/波谷、但振动相位相同的普通质点
+function nonSpecialPair(){
+  var dx=(x1-x0)/(N-1);
+  var step=Math.round(P.lambda/dx);
+  if(step<1) return null;
+  for(var i=2;i<N-2;i++){
+    var j=state.dir>0?i+step:i-step;
+    if(j<0||j>=N) continue;
+    if(!disturbed(i)||!disturbed(j)) continue;
+    var y=Math.abs(yAt(i));
+    if(y>0.25*P.amp && y<0.75*P.amp && Math.abs(yAt(j)-yAt(i))<0.1*P.amp){
+      return {a:Math.min(i,j),b:Math.max(i,j)};
+    }
+  }
+  return null;
+}
+
+function definitionBox(){
+  var h='';
+  h+='<rect x="560" y="18" width="600" height="138" rx="14" fill="#ffffff" stroke="#7a5fc0" stroke-opacity=".35"/>';
+  h+='<text x="584" y="46" font-size="18" font-weight="800" fill="#553d94">波长 λ 的定义</text>';
+  h+='<text x="584" y="76" font-size="15" fill="#2a3d55">相邻两个振动相位相同（位移和振动方向始终相同）的质点间的距离，叫做波长。</text>';
+  h+='<text x="584" y="104" font-size="15" fill="#2a3d55">特殊点：相邻波峰与波峰、相邻波谷与波谷；非特殊点：任意两个同相的普通质点。</text>';
+  h+='<text x="584" y="132" font-size="15" fill="#2a3d55">沿波的传播方向量度，两个相邻同相质点之间的距离就是一个波长。</text>';
+  return h;
+}
+
+function annotatedPair(pair,color,arrowY,label,isUpper){
+  var xa=xi(pair.a), xb=xi(pair.b);
+  var ya=baseY+yAt(pair.a), yb=baseY+yAt(pair.b);
+  var mid=(xa+xb)/2, h='';
+  h+='<line x1="'+xa.toFixed(1)+'" y1="'+ya.toFixed(1)+'" x2="'+xa.toFixed(1)+'" y2="'+arrowY+'" stroke="'+color+'" stroke-width="1.4" stroke-dasharray="5 5" opacity=".75"/>';
+  h+='<line x1="'+xb.toFixed(1)+'" y1="'+yb.toFixed(1)+'" x2="'+xb.toFixed(1)+'" y2="'+arrowY+'" stroke="'+color+'" stroke-width="1.4" stroke-dasharray="5 5" opacity=".75"/>';
+  h+='<line x1="'+xa.toFixed(1)+'" y1="'+arrowY+'" x2="'+xb.toFixed(1)+'" y2="'+arrowY+'" stroke="'+color+'" stroke-width="2.4"/>';
+  h+='<path d="M'+(xa+9)+' '+(arrowY-7)+' l-9 7 l9 7 M'+(xb-9)+' '+(arrowY-7)+' l9 7 l-9 7" stroke="'+color+'" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+  h+='<circle cx="'+xa.toFixed(1)+'" cy="'+ya.toFixed(1)+'" r="12" fill="none" stroke="'+color+'" stroke-width="2.8"/>';
+  h+='<circle cx="'+xb.toFixed(1)+'" cy="'+yb.toFixed(1)+'" r="12" fill="none" stroke="'+color+'" stroke-width="2.8"/>';
+  var labelY=isUpper?arrowY-15:arrowY+26;
+  h+='<text x="'+mid.toFixed(1)+'" y="'+labelY+'" text-anchor="middle" font-size="15.5" font-weight="700" fill="'+color+'">'+label+'</text>';
+  return h;
+}
+
+function fallbackAnnotation(y,color,text){
+  return '<text x="120" y="'+y+'" font-size="14" fill="'+color+'">'+text+'</text>';
+}
+
+function miniWavePath(xStart,xEnd,y,amp,L,color,opacity){
+  var d="";
+  for(var x=xStart;x<=xEnd;x+=8){
+    var yy=y-amp*Math.sin(2*Math.PI*(x-xStart)/L);
+    d+=(x===xStart?"M":"L")+x.toFixed(1)+" "+yy.toFixed(1);
+  }
+  return '<path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="2.2" opacity="'+opacity+'"/>';
+}
+
+// 暂停后始终保留的波长示意图：左侧特殊点，右侧非特殊点
+function schematicLambda(){
+  var h='';
+  var L=P.lambda, amp=28, waveY=620, arrowY=578;
+
+  // 特殊点示意：波峰—波峰、波谷—波谷
+  var sx=100;
+  var c1=sx+L/4, c2=c1+L;
+  var t1=sx+3*L/4;
+  h+='<text x="70" y="558" font-size="15" font-weight="800" fill="#553d94">特殊点：相邻波峰—波峰、波谷—波谷</text>';
+  h+=miniWavePath(sx,c2,waveY,amp,L,"#b9a8e6",0.8);
+  h+='<circle cx="'+c1.toFixed(1)+'" cy="'+(waveY-amp)+'" r="9" fill="none" stroke="#7a5fc0" stroke-width="2.8"/>';
+  h+='<circle cx="'+c2.toFixed(1)+'" cy="'+(waveY-amp)+'" r="9" fill="none" stroke="#7a5fc0" stroke-width="2.8"/>';
+  h+='<circle cx="'+t1.toFixed(1)+'" cy="'+(waveY+amp)+'" r="8" fill="none" stroke="#7a5fc0" stroke-width="1.8" stroke-dasharray="3 3"/>';
+  h+='<line x1="'+c1.toFixed(1)+'" y1="'+(waveY-amp)+'" x2="'+c1.toFixed(1)+'" y2="'+arrowY+'" stroke="#7a5fc0" stroke-width="1.3" stroke-dasharray="5 5"/>';
+  h+='<line x1="'+c2.toFixed(1)+'" y1="'+(waveY-amp)+'" x2="'+c2.toFixed(1)+'" y2="'+arrowY+'" stroke="#7a5fc0" stroke-width="1.3" stroke-dasharray="5 5"/>';
+  h+='<line x1="'+c1.toFixed(1)+'" y1="'+arrowY+'" x2="'+c2.toFixed(1)+'" y2="'+arrowY+'" stroke="#7a5fc0" stroke-width="2.2"/>';
+  h+='<path d="M'+(c1+9)+' '+(arrowY-7)+' l-9 7 l9 7 M'+(c2-9)+' '+(arrowY-7)+' l9 7 l-9 7" stroke="#7a5fc0" stroke-width="2" fill="none" stroke-linecap="round"/>';
+  h+='<text x="'+((c1+c2)/2).toFixed(1)+'" y="'+(arrowY-11)+'" text-anchor="middle" font-size="17" font-weight="800" fill="#7a5fc0">λ</text>';
+
+  // 非特殊点示意：两个同相但不在波峰、波谷的普通质点
+  var rx=680, theta=Math.PI/6;
+  var p1=rx+theta/(2*Math.PI)*L, p2=p1+L;
+  var y1=waveY-amp*Math.sin(theta);
+  h+='<text x="650" y="558" font-size="15" font-weight="800" fill="#1f7354">非特殊点：两个同相的普通质点</text>';
+  h+=miniWavePath(rx,p2,waveY,amp,L,"#96d1b4",0.85);
+  h+='<circle cx="'+p1.toFixed(1)+'" cy="'+y1.toFixed(1)+'" r="9" fill="none" stroke="#2f8f5b" stroke-width="2.8"/>';
+  h+='<circle cx="'+p2.toFixed(1)+'" cy="'+y1.toFixed(1)+'" r="9" fill="none" stroke="#2f8f5b" stroke-width="2.8"/>';
+  h+='<line x1="'+p1.toFixed(1)+'" y1="'+y1.toFixed(1)+'" x2="'+p1.toFixed(1)+'" y2="'+arrowY+'" stroke="#2f8f5b" stroke-width="1.3" stroke-dasharray="5 5"/>';
+  h+='<line x1="'+p2.toFixed(1)+'" y1="'+y1.toFixed(1)+'" x2="'+p2.toFixed(1)+'" y2="'+arrowY+'" stroke="#2f8f5b" stroke-width="1.3" stroke-dasharray="5 5"/>';
+  h+='<line x1="'+p1.toFixed(1)+'" y1="'+arrowY+'" x2="'+p2.toFixed(1)+'" y2="'+arrowY+'" stroke="#2f8f5b" stroke-width="2.2"/>';
+  h+='<path d="M'+(p1+9)+' '+(arrowY-7)+' l-9 7 l9 7 M'+(p2-9)+' '+(arrowY-7)+' l9 7 l-9 7" stroke="#2f8f5b" stroke-width="2" fill="none" stroke-linecap="round"/>';
+  h+='<text x="'+((p1+p2)/2).toFixed(1)+'" y="'+(arrowY-11)+'" text-anchor="middle" font-size="17" font-weight="800" fill="#2f8f5b">λ</text>';
+  return h;
+}
+
+function renderTransverse(html){
+  var speed=v();
+  var showLambda=!state.running;
+  var d=state.dir, sx=sourceX();
+  var frontX=d>0?Math.min(x1,x0+speed*state.t):Math.max(x0,x1-speed*state.t);
+
+  // x-y 坐标轴：x 轴沿平衡位置，y 轴过波源；向左传播时波源在右端
+  html+='<line x1="'+sx+'" y1="'+(baseY+125)+'" x2="'+sx+'" y2="'+(baseY-125)+'" stroke="#33475e" stroke-width="2"/>';
+  html+='<path d="M'+sx+' '+(baseY-125)+' l-7 12 h14 z" fill="#33475e"/>';
+  html+='<text x="'+(d>0?66:1130)+'" y="'+(baseY-130)+'" font-size="17" font-weight="700" fill="#33475e">y</text>';
+  if(d>0){
+    html+='<line x1="'+x0+'" y1="'+baseY+'" x2="1150" y2="'+baseY+'" stroke="#33475e" stroke-width="2"/>';
+    html+='<path d="M1150 '+baseY+' l-12 -7 v14 z" fill="#33475e"/>';
+    html+='<text x="1162" y="'+(baseY+5)+'" font-size="17" font-weight="700" fill="#33475e">x</text>';
+    html+='<text x="62" y="'+(baseY+20)+'" font-size="14" fill="#33475e">O</text>';
+  }else{
+    html+='<line x1="50" y1="'+baseY+'" x2="'+x1+'" y2="'+baseY+'" stroke="#33475e" stroke-width="2"/>';
+    html+='<path d="M50 '+baseY+' l12 -7 v14 z" fill="#33475e"/>';
+    html+='<text x="38" y="'+(baseY+5)+'" font-size="17" font-weight="700" fill="#33475e">x</text>';
+    html+='<text x="1130" y="'+(baseY+20)+'" font-size="14" fill="#33475e">O</text>';
+  }
+  for(var tx=0;tx<=1000;tx+=100){
+    var tickX=d>0?x0+tx:x1-tx;
+    html+='<line x1="'+tickX+'" y1="'+(baseY-5)+'" x2="'+tickX+'" y2="'+(baseY+5)+'" stroke="#93a1b1" stroke-width="1.4"/>';
+    html+='<text x="'+tickX+'" y="'+(baseY+24)+'" text-anchor="middle" font-size="12" fill="#6b7c8f">'+tx+'</text>';
+  }
+  if(d>0){
+    html+='<path d="M1010 '+baseY+' h70 m-14 -10 m14 10 l-14 10" stroke="#2f6fb0" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+    html+='<text x="1010" y="350" font-size="17" font-weight="700" fill="#2f6fb0">振动形式向右传播</text>';
+  }else{
+    html+='<path d="M190 '+baseY+' h-70 m14 -10 m-14 10 l14 10" stroke="#2f6fb0" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+    html+='<text x="110" y="350" font-size="17" font-weight="700" fill="#2f6fb0">振动形式向左传播</text>';
+  }
+
+  // 振幅标记
+  html+='<line x1="52" y1="'+(baseY-P.amp)+'" x2="52" y2="'+(baseY+P.amp)+'" stroke="#e08a3c" stroke-width="1.8"/>';
+  html+='<path d="M46 '+(baseY-P.amp)+' l6 -8 l6 8 M46 '+(baseY+P.amp)+' l6 8 l6 -8" stroke="#e08a3c" stroke-width="1.8" fill="none"/>';
+  html+='<text x="24" y="'+(baseY+5)+'" font-size="17" font-weight="700" fill="#e08a3c">A</text>';
+
+  // 波形曲线
+  if(P.showCurve){
+    var pts=[];
+    for(var i=0;i<N;i++){
+      var x=xi(i), y=baseY+yAt(i);
+      if(disturbed(i)) pts.push([x,y]);
+    }
+    if(pts.length>=2){
+      var d="M"+pts[0][0].toFixed(1)+" "+pts[0][1].toFixed(1);
+      for(var j=1;j<pts.length;j++) d+=" L"+pts[j][0].toFixed(1)+" "+pts[j][1].toFixed(1);
+      html+='<path d="'+d+'" fill="none" stroke="#78b7ff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>';
+    }
+  }
+
+  // 质点：未振动灰色，已振动蓝色，波源红色
+  for(var k=0;k<N;k++){
+    var px=xi(k), py=baseY+yAt(k);
+    var isSource=k===sourceIndex();
+    var isDisturbed=disturbed(k);
+    var fill=isSource?"#c85a4a":(isDisturbed?"#2f6fb0":"#c3cfda");
+    var r=isSource?11:8;
+    html+='<circle cx="'+px.toFixed(1)+'" cy="'+py.toFixed(1)+'" r="'+r+'" fill="'+fill+'" stroke="#fff" stroke-width="2.2"/>';
+  }
+
+  // 教师指定 x 对应的质点：黄色标注，并按同侧法画出传播方向与振动方向箭头
+  if(state.selectedX!==null){
+    var sel=nearestParticle(state.selectedX);
+    var selX=xi(sel.i), selY=baseY+yAt(sel.i);
+    var selectedDisturbed=disturbed(sel.i);
+    var vy=selectedDisturbed?vyAt(sel.i):0;
+    var sideAnchor=state.dir>0?"start":"end";
+    var labelX=state.dir>0?selX+24:selX-24;
+    html+='<circle cx="'+selX.toFixed(1)+'" cy="'+selY.toFixed(1)+'" r="13" fill="#ffd94d" fill-opacity=".85" stroke="#d9a400" stroke-width="3"/>';
+    html+='<text x="'+selX.toFixed(1)+'" y="'+(selY-24).toFixed(1)+'" text-anchor="middle" font-size="14" font-weight="800" fill="#9a6b00">x='+state.selectedX+'</text>';
+
+    if(selectedDisturbed){
+      // 两个箭头共端点于黄色质点中心：水平为传播方向，竖直为振动方向
+      var hxEnd=selX+state.dir*42;
+      html+='<line x1="'+selX.toFixed(1)+'" y1="'+selY.toFixed(1)+'" x2="'+hxEnd.toFixed(1)+'" y2="'+selY.toFixed(1)+'" stroke="#2f6fb0" stroke-width="2.6" stroke-linecap="round"/>';
+      html+='<path d="M'+hxEnd.toFixed(1)+' '+selY.toFixed(1)+' l'+(state.dir>0?-11:11)+' -6 m0 12 l'+(state.dir>0?11:-11)+' 0" stroke="#2f6fb0" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+
+      if(Math.abs(vy)>=0.02){
+        if(vy<0){
+          html+='<line x1="'+selX.toFixed(1)+'" y1="'+selY.toFixed(1)+'" x2="'+selX.toFixed(1)+'" y2="'+(selY-30)+'" stroke="#e08a3c" stroke-width="2.6" stroke-linecap="round"/>';
+          html+='<path d="M'+selX.toFixed(1)+' '+(selY-30)+' l-6 11 h12 z" fill="#e08a3c"/>';
+        }else{
+          html+='<line x1="'+selX.toFixed(1)+'" y1="'+selY.toFixed(1)+'" x2="'+selX.toFixed(1)+'" y2="'+(selY+30)+'" stroke="#e08a3c" stroke-width="2.6" stroke-linecap="round"/>';
+          html+='<path d="M'+selX.toFixed(1)+' '+(selY+30)+' l-6 -11 h12 z" fill="#e08a3c"/>';
+        }
+      }
+      html+='<text x="'+labelX.toFixed(1)+'" y="'+(selY-16).toFixed(1)+'" text-anchor="'+sideAnchor+'" font-size="14" font-weight="800" fill="#553d94">同侧法</text>';
+    }else{
+      html+='<text x="'+labelX.toFixed(1)+'" y="'+(selY-16).toFixed(1)+'" text-anchor="'+sideAnchor+'" font-size="14" font-weight="800" fill="#93a1b1">该质点尚未振动</text>';
+    }
+  }
+
+  // 波源标注
+  var sourceLabelX=d>0?125:1075;
+  html+='<text x="'+sourceLabelX+'" y="300" text-anchor="middle" font-size="17" font-weight="700" fill="#c85a4a">波源</text>';
+  html+='<text x="'+sourceLabelX+'" y="322" text-anchor="middle" font-size="14" fill="#c85a4a">先上下振动</text>';
+
+  // 波前位置提示
+  if(state.t>0){
+    html+='<circle cx="'+frontX.toFixed(1)+'" cy="'+baseY+'" r="7" fill="#2f8f5b" stroke="#fff" stroke-width="2.2"/>';
+    if(d>0){
+      html+='<text x="'+Math.min(frontX+18,1080)+'" y="'+(baseY-18)+'" font-size="15" font-weight="700" fill="#2f8f5b">波前</text>';
+    }else{
+      html+='<text x="'+Math.max(frontX-18,120)+'" y="'+(baseY-18)+'" text-anchor="end" font-size="15" font-weight="700" fill="#2f8f5b">波前</text>';
+    }
+  }
+
+  // 暂停后显示波长定义，并从特殊点、非特殊点两类同相质点标注波长
+  if(showLambda){
+    html+=definitionBox();
+    var sp=specialPair();
+    if(sp){
+      html+=annotatedPair(sp,"#7a5fc0",285,"特殊点："+sp.kind,true);
+    }else{
+      html+=fallbackAnnotation(270,"#7a5fc0","特殊点：波形尚未展开到第二个波峰或波谷，可先对照定义理解。");
+    }
+    var np=nonSpecialPair();
+    if(np){
+      html+=annotatedPair(np,"#2f8f5b",505,"非特殊点：同相的两个普通质点",false);
+    }else{
+      html+=fallbackAnnotation(535,"#2f8f5b","非特殊点：波形尚未展开到第二个同相普通质点。");
+    }
+    html+=schematicLambda();
+  }
+  return html;
+}
+
+function renderLongitudinal(html){
+  var speed=v();
+  var frontX=Math.min(x1,x0+speed*state.t);
+  var lonAmp=P.amp*0.2;
+  function lonX(i){ return xi(i)+(disturbed(i)?lonAmp*Math.sin(phaseAt(i)):0); }
+
+  // 坐标轴与传播方向
+  html+='<line x1="'+x0+'" y1="'+(baseY-120)+'" x2="'+x0+'" y2="'+(baseY+120)+'" stroke="#33475e" stroke-width="2"/>';
+  html+='<path d="M'+x0+' '+(baseY-120)+' l-7 12 h14 z" fill="#33475e"/>';
+  html+='<text x="66" y="'+(baseY-125)+'" font-size="17" font-weight="700" fill="#33475e">y</text>';
+  html+='<line x1="'+x0+'" y1="'+baseY+'" x2="1150" y2="'+baseY+'" stroke="#33475e" stroke-width="2"/>';
+  html+='<path d="M1150 '+baseY+' l-12 -7 v14 z" fill="#33475e"/>';
+  html+='<text x="1162" y="'+(baseY+5)+'" font-size="17" font-weight="700" fill="#33475e">x</text>';
+  html+='<text x="62" y="'+(baseY+20)+'" font-size="14" fill="#33475e">O</text>';
+  html+='<path d="M1010 '+baseY+' h70 m-14 -10 m14 10 l-14 10" stroke="#2f6fb0" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+  html+='<text x="1010" y="350" font-size="17" font-weight="700" fill="#2f6fb0">振动形式向右传播</text>';
+
+  // 质点左右振动方向示意
+  html+='<path d="M110 300 h70 m-12 -8 l12 8 l-12 8 M180 300 h-70 m12 -8 l-12 8 l12 8" stroke="#c85a4a" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+  html+='<text x="220" y="305" font-size="15" font-weight="700" fill="#c85a4a">质点沿水平方向左右振动</text>';
+
+  // 计算相邻质点间距，用于区分密部与疏部
+  var dx=(x1-x0)/(N-1);
+  var spacing=[];
+  for(var i=1;i<N;i++) spacing[i]=lonX(i)-lonX(i-1);
+  var compI=-1, rareI=-1, minS=Infinity, maxS=-Infinity;
+  for(var k=1;k<N;k++){
+    if(!disturbed(k)||!disturbed(k-1)) continue;
+    if(spacing[k]<minS){minS=spacing[k];compI=k;}
+    if(spacing[k]>maxS){maxS=spacing[k];rareI=k;}
+  }
+
+  for(var p=0;p<N;p++){
+    var px=lonX(p), py=baseY;
+    var isSource=p===0;
+    var isDisturbed=disturbed(p);
+    var fill="#c3cfda";
+    if(isSource) fill="#c85a4a";
+    else if(isDisturbed){
+      var sLeft=p>0?spacing[p]:dx;
+      var sRight=p<N-1?spacing[p+1]:dx;
+      var avgS=(sLeft+sRight)/2;
+      if(avgS<dx*0.86) fill="#e08a3c";
+      else if(avgS>dx*1.16) fill="#2f8f5b";
+      else fill="#2f6fb0";
+    }
+    var r=isSource?11:8;
+    html+='<circle cx="'+px.toFixed(1)+'" cy="'+py+'" r="'+r+'" fill="'+fill+'" stroke="#fff" stroke-width="2.2"/>';
+  }
+
+  if(compI>=0){
+    html+='<text x="'+lonX(compI).toFixed(1)+'" y="330" text-anchor="middle" font-size="15" font-weight="800" fill="#a85a18">密部</text>';
+  }
+  if(rareI>=0){
+    html+='<text x="'+lonX(rareI).toFixed(1)+'" y="430" text-anchor="middle" font-size="15" font-weight="800" fill="#1f7354">疏部</text>';
+  }
+
+  if(state.selectedX!==null){
+    var sel=nearestParticle(state.selectedX);
+    var selX=lonX(sel.i), selY=baseY;
+    html+='<circle cx="'+selX.toFixed(1)+'" cy="'+selY+'" r="13" fill="#ffd94d" fill-opacity=".85" stroke="#d9a400" stroke-width="3"/>';
+    html+='<text x="'+selX.toFixed(1)+'" y="'+(selY-22).toFixed(1)+'" text-anchor="middle" font-size="14" font-weight="800" fill="#9a6b00">x='+state.selectedX+'</text>';
+  }
+
+  if(state.t>0){
+    html+='<circle cx="'+frontX.toFixed(1)+'" cy="'+baseY+'" r="7" fill="#2f8f5b" stroke="#fff" stroke-width="2.2"/>';
+    html+='<text x="'+Math.min(frontX+18,1080)+'" y="'+(baseY-18)+'" font-size="15" font-weight="700" fill="#2f8f5b">波前</text>';
+  }
+
+  html+='<rect x="560" y="18" width="570" height="118" rx="14" fill="#ffffff" stroke="#2f8f5b" stroke-opacity=".35"/>';
+  html+='<text x="584" y="45" font-size="16" font-weight="800" fill="#1f7354">纵波（疏密波）</text>';
+  html+='<text x="584" y="72" font-size="14" fill="#2a3d55">质点振动方向与波的传播方向平行，质点左右往返运动。</text>';
+  html+='<text x="584" y="98" font-size="14" fill="#2a3d55">质点密集处为密部，质点稀疏处为疏部；疏密状态向右传播。</text>';
+  html+='<text x="584" y="120" font-size="13" fill="#6d7c90">对照横波：质点上下振动、与传播方向垂直；纵波质点左右振动、与传播方向平行。</text>';
+  return html;
+}
+
+function render(){
+  var html=state.view==="transverse"?renderTransverse(""):renderLongitudinal("");
+  $("wave").innerHTML=html;
+  renderData();
+}
+
+function renderData(){
+  $("stageTitle").textContent=state.view==="transverse"?"横波形成演示":"纵波疏密对照演示";
+  var dirText=state.dir>0?"向右":"向左";
+  $("stageCaption").textContent=state.view==="transverse"
+    ?"红色为波源；蓝色为已被带动的质点；灰色为尚未振动的质点。波形"+dirText+"展开，但每个质点仍在原平衡位置附近上下运动。"
+    :"红色为波源；蓝色、橙色和绿色为已振动质点，灰色为尚未振动的质点；密部和疏部向右传播。";
+  $("viewNote").textContent=state.view==="transverse"
+    ?"观察要点：后一质点总是重复前一质点的运动，并在时间上滞后；波传播的是振动形式和能量，介质质点本身并不随波形"+dirText.replace("传播","")+"迁移。"
+    :"纵波中质点左右往返振动，密部和疏部向右传播；质点仍只在平衡位置附近运动，不随波迁移。";
+  $("dirTabs").style.display=state.view==="transverse"?"flex":"none";
+  $("btnDirRight").classList.toggle("is-active",state.dir>0);
+  $("btnDirLeft").classList.toggle("is-active",state.dir<0);
+  $("liveTime").textContent=state.t.toFixed(2)+" s";
+  $("liveSpeed").textContent=v().toFixed(1)+" 格/s";
+  $("liveLambda").textContent=P.lambda.toFixed(0)+" px";
+  $("liveAmp").textContent=P.amp+" px";
+  $("livePeriod").textContent=P.period.toFixed(1)+" s";
+  $("liveFront").textContent=disturbedCount()+" 个";
+  $("ampOut").textContent=P.amp+" px";
+  $("vOut").textContent=v().toFixed(1)+" 格/s";
+  $("periodOut").textContent=P.period.toFixed(1)+" s";
+  $("speedOut").textContent=P.speed.toFixed(1)+"×";
+  if(state.selectedX!==null){
+    var sel=nearestParticle(state.selectedX);
+    if(!disturbed(sel.i)){
+      $("selectedOut").textContent="x="+state.selectedX+"，尚未振动";
+    }else{
+      var selVy=vyAt(sel.i);
+      var vText=Math.abs(selVy)<0.02?"速度为零":(selVy<0?"向上":"向下");
+      $("selectedOut").textContent="x="+state.selectedX+"，y="+yAt(sel.i).toFixed(1)+"，"+vText;
+    }
+  }else{
+    $("selectedOut").textContent="未标注";
+  }
+}
+
+function setView(view){
+  state.view=view;
+  $("btnTransverse").classList.toggle("is-active",view==="transverse");
+  $("btnLongitudinal").classList.toggle("is-active",view==="longitudinal");
+  render();
+}
+
+function setDir(dir){
+  state.dir=dir;
+  render();
+}
+
+function markSelected(){
+  var raw=parseFloat($("xInput").value);
+  var msg=$("markMsg");
+  if(isNaN(raw)){
+    state.selectedX=null;
+    msg.textContent="请输入 x 的数值。";
+    render();
+    return;
+  }
+  if(raw<0||raw>mediumWidth){
+    state.selectedX=null;
+    msg.textContent="x 应在 0 ~ "+mediumWidth+" 格之间。";
+    render();
+    return;
+  }
+  state.selectedX=Math.round(raw);
+  msg.textContent="已标注 x="+state.selectedX+" 附近的质点。";
+  render();
+}
+
+function tick(ts){
+  if(!state.running) return;
+  if(!state.last) state.last=ts;
+  var dt=Math.min((ts-state.last)/1000,0.05);
+  state.last=ts;
+  state.t+=dt*P.speed;
+  render();
+  if(state.running) state.raf=requestAnimationFrame(tick);
+}
+function start(){
+  state.running=true;state.last=0;
+  if(state.raf) cancelAnimationFrame(state.raf);
+  state.raf=requestAnimationFrame(tick);
+  $("btnPlay").textContent="暂停";
+  $("playState").textContent="播放中";
+}
+function pause(){
+  state.running=false;
+  if(state.raf) cancelAnimationFrame(state.raf);
+  render();
+  $("btnPlay").textContent="播放";
+  $("playState").textContent="已暂停";
+}
+
+$("btnPlay").addEventListener("click",function(){
+  if(state.running) pause(); else start();
+});
+$("btnReset").addEventListener("click",function(){
+  state.running=false;
+  state.t=0;
+  if(state.raf) cancelAnimationFrame(state.raf);
+  $("btnPlay").textContent="播放";
+  $("playState").textContent="已暂停";
+  render();
+});
+$("btnFull").addEventListener("click",function(){
+  if(!document.fullscreenElement) $("stageCard").requestFullscreen();
+  else document.exitFullscreen();
+});
+document.addEventListener("fullscreenchange",function(){
+  $("btnFull").textContent=document.fullscreenElement?"退出全屏":"全屏";
+});
+
+$("ampInput").addEventListener("input",function(){P.amp=parseFloat(this.value);render();});
+$("vInput").addEventListener("input",function(){P.v=parseFloat(this.value);P.lambda=P.v*P.period;render();});
+$("periodInput").addEventListener("input",function(){P.period=parseFloat(this.value);P.lambda=P.v*P.period;render();});
+$("speedInput").addEventListener("input",function(){P.speed=parseFloat(this.value);render();});
+$("btnMark").addEventListener("click",markSelected);
+$("xInput").addEventListener("keydown",function(e){if(e.key==="Enter")markSelected();});
+$("btnTransverse").addEventListener("click",function(){setView("transverse");});
+$("btnLongitudinal").addEventListener("click",function(){setView("longitudinal");});
+$("btnDirRight").addEventListener("click",function(){setDir(1);});
+$("btnDirLeft").addEventListener("click",function(){setDir(-1);});
+$("curveToggle").addEventListener("change",function(){P.showCurve=this.checked;render();});
+
+render();
+})();
+</script>
+</body>
+</html>
